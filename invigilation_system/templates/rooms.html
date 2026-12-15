@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card">
+    <h2>Add Room</h2>
+    <form method="post" action="{{ url_for('rooms') }}" class="form-grid">
+        <div class="field">
+            <label for="room-name">Name</label>
+            <input id="room-name" name="name" type="text" required>
+        </div>
+        <div class="field">
+            <label for="room-capacity">Capacity</label>
+            <input id="room-capacity" name="capacity" type="number" min="1" required>
+        </div>
+        <div class="field">
+            <label for="room-building">Building</label>
+            <input id="room-building" name="building" type="text" required>
+        </div>
+        <button class="btn btn-primary" type="submit">Add Room</button>
+    </form>
+</div>
+
+<div class="card">
+    <h2>Rooms</h2>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Capacity</th>
+                    <th>Building</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for room_id, room in rooms.items() %}
+                    <tr>
+                        <td>{{ room_id }}</td>
+                        <td>{{ room.name }}</td>
+                        <td>{{ room.capacity }}</td>
+                        <td>{{ room.building }}</td>
+                        <td>
+                            <form method="post" action="{{ url_for('delete_room', room_id=room_id) }}" data-confirm="Delete {{ room.name }}?">
+                                <button class="btn btn-danger" type="submit">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

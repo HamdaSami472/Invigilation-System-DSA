@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="stat-grid">
+    <div class="stat-card">
+        <div class="stat-label">Teachers</div>
+        <div class="stat-value">{{ teacher_count }}</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Rooms</div>
+        <div class="stat-value">{{ room_count }}</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Exam Slots</div>
+        <div class="stat-value">{{ slot_count }}</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Room Assignments</div>
+        <div class="stat-value">{{ assignment_count }}</div>
+    </div>
+</div>
+
+<div class="card">
+    <h2>Per-Cadre Capacity</h2>
+    {% for item in cadre_stats %}
+        <div class="cadre-row">
+            <div><span class="badge badge-{{ item.slug }}">{{ item.cadre }}</span></div>
+            <div class="progress-track">
+                <div class="progress-fill" style="width: {{ item.percent }}%;"></div>
+            </div>
+            <div class="muted">{{ item.used_duties }} / {{ item.total_cap }} duties ({{ item.teacher_count }})</div>
+        </div>
+    {% endfor %}
+</div>
+
+<div class="card">
+    <h2>Quick Actions</h2>
+    <div class="actions-row">
+        <form method="post" action="{{ url_for('run_assignment') }}">
+            <button class="btn btn-primary" type="submit">Run Assignment</button>
+        </form>
+        <a class="btn btn-secondary" href="{{ url_for('availability') }}">Edit Availability</a>
+        <a class="btn btn-secondary" href="{{ url_for('report') }}">View Report</a>
+    </div>
+</div>
+{% endblock %}

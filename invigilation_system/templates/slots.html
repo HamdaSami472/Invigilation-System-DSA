@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card">
+    <h2>Add Exam Slot</h2>
+    <form method="post" action="{{ url_for('slots') }}" class="form-grid">
+        <div class="field">
+            <label for="slot-day">Day</label>
+            <input id="slot-day" name="day" type="text" required>
+        </div>
+        <div class="field">
+            <label for="slot-time">Time</label>
+            <input id="slot-time" name="time" type="text" required>
+        </div>
+        <div class="field">
+            <label for="slot-subject">Subject</label>
+            <input id="slot-subject" name="subject" type="text" required>
+        </div>
+        <div class="field">
+            <label for="slot-rooms">Rooms</label>
+            <select id="slot-rooms" name="room_ids" multiple size="3" required>
+                {% for room_id, room in rooms.items() %}
+                    <option value="{{ room_id }}">{{ room.name }} ({{ room.building }})</option>
+                {% endfor %}
+            </select>
+        </div>
+        <button class="btn btn-primary" type="submit">Add Slot</button>
+    </form>
+</div>
+
+<div class="card">
+    <h2>Exam Slots</h2>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Day</th>
+                    <th>Time</th>
+                    <th>Subject</th>
+                    <th>Rooms</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for slot_id, slot in slots.items() %}
+                    <tr>
+                        <td>{{ slot_id }}</td>
+                        <td>{{ slot.day }}</td>
+                        <td>{{ slot.time }}</td>
+                        <td>{{ slot.subject }}</td>
+                        <td>
+                            {% for room_id in slot.room_ids %}
+                                <span class="chip">{{ rooms[room_id].name if room_id in rooms else room_id }}</span>
+                            {% endfor %}
+                        </td>
+                        <td>
+                            <form method="post" action="{{ url_for('delete_slot', slot_id=slot_id) }}" data-confirm="Delete slot {{ slot_id }} ({{ slot.subject }})?">
+                                <button class="btn btn-danger" type="submit">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

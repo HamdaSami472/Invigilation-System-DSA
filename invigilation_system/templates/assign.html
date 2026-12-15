@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card">
+    <div class="actions-row">
+        <form method="post" action="{{ url_for('run_assignment') }}">
+            <button class="btn btn-primary" type="submit">Run Assignment</button>
+        </form>
+        <form method="post" action="{{ url_for('undo') }}" data-confirm="Undo the last assignment or transfer?">
+            <button class="btn btn-secondary" type="submit">Undo ({{ history_count }})</button>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <h2>Timetable</h2>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Slot</th>
+                    {% for room_id, room in rooms.items() %}
+                        <th>{{ room.name }}</th>
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for slot_id, slot in slots.items() %}
+                    <tr>
+                        <td>
+                            <strong>Slot {{ slot_id }}: {{ slot.subject }}</strong><br>
+                            <span class="muted">{{ slot.day }} {{ slot.time }}</span>
+                        </td>
+                        {% for room_id, room in rooms.items() %}
+                            <td>
+                                {% if room_id in slot.room_ids %}
+                                    {% set names = cell_teachers.get(slot_id ~ ':' ~ room_id, []) %}
+                                    {% if names %}
+                                        {% for name in names %}
+                                            <div>{{ name }}</div>
+                                        {% endfor %}
+                                    {% else %}
+                                        <span class="muted">Unassigned</span>
+                                    {% endif %}
+                                {% else %}
+                                    <span class="muted">Not scheduled</span>
+                                {% endif %}
+                            </td>
+                        {% endfor %}
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card">
+    <h2>Verification Checks</h2>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Check</th>
+                    <th>Status</th>
+                    <th>Detail</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for check in checks %}
+                    <tr>
+                        <td>{{ check.name }}</td>
+                        <td>
+                            {% if check.passed %}
+                                <span class="status-pass">&#10003; Pass</span>
+                            {% else %}
+                                <span class="status-fail">&#10007; Fail</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ check.detail }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card">
+    <h2>Transfer Duty</h2>
+    <form method="post" action="{{ url_for('transfer') }}" class="form-grid">
+        <div class="field">
+            <label for="transfer-slot">Exam Slot</label>
+            <select id="transfer-slot" name="slot_id" required>
+                {% for slot_id, slot in slots.items() %}
+                    <option value="{{ slot_id }}">Slot {{ slot_id }} - {{ slot.day }} {{ slot.time }} ({{ slot.subject }})</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="field">
+            <label for="transfer-teacher">Teacher to Replace</label>
+            <select id="transfer-teacher" name="teacher_id" required>
+                {% for teacher_id, teacher in teachers.items() %}
+                    <option value="{{ teacher_id }}">{{ teacher.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <button class="btn btn-primary" type="submit">Transfer Duty</button>
+    </form>
+</div>
+{% endblock %}

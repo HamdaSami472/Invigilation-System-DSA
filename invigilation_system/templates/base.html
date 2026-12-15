@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ page_title }} - InvigilPro</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <aside class="sidebar">
+        <div class="brand">
+            InvigilPro
+            <span class="brand-sub">Invigilation Scheduler</span>
+        </div>
+        <nav class="nav-links">
+            <a class="nav-link{% if request.path == '/' %} active{% endif %}" href="{{ url_for('index') }}">Dashboard</a>
+            <a class="nav-link{% if request.path == '/teachers' %} active{% endif %}" href="{{ url_for('teachers') }}">Teachers</a>
+            <a class="nav-link{% if request.path == '/rooms' %} active{% endif %}" href="{{ url_for('rooms') }}">Rooms</a>
+            <a class="nav-link{% if request.path == '/slots' %} active{% endif %}" href="{{ url_for('slots') }}">Exam Slots</a>
+            <a class="nav-link{% if request.path == '/availability' %} active{% endif %}" href="{{ url_for('availability') }}">Availability</a>
+            <a class="nav-link{% if request.path == '/assign' %} active{% endif %}" href="{{ url_for('assign') }}">Assign &amp; Verify</a>
+            <a class="nav-link{% if request.path == '/report' %} active{% endif %}" href="{{ url_for('report') }}">Report</a>
+        </nav>
+    </aside>
+
+    <div class="main-area">
+        <header class="topbar">
+            <h1>{{ page_title }}</h1>
+            <div class="topbar-actions">
+                <form method="post" action="{{ url_for('save') }}">
+                    <button class="btn btn-secondary" type="submit">Save</button>
+                </form>
+                <form method="post" action="{{ url_for('load') }}">
+                    <button class="btn btn-secondary" type="submit">Load</button>
+                </form>
+            </div>
+        </header>
+
+        <main class="content">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div class="flash-list">
+                        {% for category, message in messages %}
+                            <div class="flash flash-{{ category }}">{{ message }}</div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

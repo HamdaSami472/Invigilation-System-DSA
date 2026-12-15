@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card">
+    <h2>Teacher Utilization Report</h2>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Cadre</th>
+                    <th>Duties</th>
+                    <th>Max Cap</th>
+                    <th>Utilization %</th>
+                    <th style="width: 220px;">Progress</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in report_rows %}
+                    <tr>
+                        <td>{{ row.name }}</td>
+                        <td><span class="badge badge-{{ row.slug }}">{{ row.cadre }}</span></td>
+                        <td>{{ row.duties }}</td>
+                        <td>{{ row.max_cap }}</td>
+                        <td>{{ row.utilization }}%</td>
+                        <td>
+                            <div class="progress-track">
+                                <div
+                                    class="progress-fill {% if row.utilization >= 85 %}progress-danger{% elif row.utilization >= 60 %}progress-warning{% else %}progress-success{% endif %}"
+                                    style="width: {{ row.utilization if row.utilization <= 100 else 100 }}%;"
+                                ></div>
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card">
+    <h2>Teacher Availability Matrix</h2>
+    <form method="post" action="{{ url_for('availability') }}">
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Teacher</th>
+                        {% for slot_id, slot in slots.items() %}
+                            <th class="cell-center">
+                                Slot {{ slot_id }}<br>
+                                <span class="muted">{{ slot.day }} {{ slot.time }}</span><br>
+                                <span class="muted">{{ slot.subject }}</span>
+                            </th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for teacher_id, teacher in teachers.items() %}
+                        <tr>
+                            <td>{{ teacher.name }}</td>
+                            {% for slot_id, slot in slots.items() %}
+                                <td class="cell-center">
+                                    <input
+                                        type="checkbox"
+                                        name="available"
+                                        value="{{ teacher_id }}:{{ slot_id }}"
+                                        {% if slot_id in availability.get(teacher_id, []) %}checked{% endif %}
+                                    >
+                                </td>
+                            {% endfor %}
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="actions-row" style="margin-top: 16px;">
+            <button class="btn btn-primary" type="submit">Save Availability</button>
+        </div>
+    </form>
+</div>
+{% endblock %}
