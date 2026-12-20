@@ -81,7 +81,7 @@ def teachers():
             "subjects": subjects,
             "max_cap": seed.CADRE_CAPS[cadre],
         }
-        data_store.availability[teacher_id] = set()
+        data_store.teacher_windows[teacher_id] = []
         flash("Teacher added.", "success")
         return redirect(url_for("teachers"))
     duties = scheduler.get_current_duties()
@@ -109,8 +109,8 @@ def teachers():
 def delete_teacher(teacher_id):
     if teacher_id in data_store.teachers:
         del data_store.teachers[teacher_id]
-    if teacher_id in data_store.availability:
-        del data_store.availability[teacher_id]
+    if teacher_id in data_store.teacher_windows:
+        del data_store.teacher_windows[teacher_id]
     remaining_assignments = []
     for assignment in data_store.assignments:
         if teacher_id not in assignment["teacher_ids"]:
@@ -180,8 +180,6 @@ def slots():
 def delete_slot(slot_id):
     if slot_id in data_store.slots:
         del data_store.slots[slot_id]
-    for teacher_id in data_store.availability:
-        data_store.availability[teacher_id].discard(slot_id)
     remaining_assignments = []
     for assignment in data_store.assignments:
         if assignment["slot_id"] != slot_id:
@@ -191,24 +189,58 @@ def delete_slot(slot_id):
     return redirect(url_for("slots"))
 
 
-@app.route("/availability", methods=["GET", "POST"])
-def availability():
-    if request.method == "POST":
-        selected_pairs = set(request.form.getlist("available"))
-        for teacher_id in data_store.teachers:
-            data_store.availability[teacher_id] = set()
-            for slot_id in data_store.slots:
-                if teacher_id + ":" + slot_id in selected_pairs:
-                    data_store.availability[teacher_id].add(slot_id)
-        flash("Availability saved.", "success")
-        return redirect(url_for("availability"))
+@app.route("/teacher-windows")
+def teacher_windows():
+    teacher_cards = []
+    for teacher_id in data_store.teachers:
+        teacher = data_store.teachers[teacher_id]
+        teacher_cards.append({
+            "id": teacher_id,
+            "name": teacher["name"],
+            "cadre": teacher["cadre"],
+            "slug": _cadre_slug(teacher["cadre"]),
+            "windows": data_store.teacher_windows.get(teacher_id, []),
+        })
     return render_template(
-        "availability.html",
-        page_title="Availability",
-        teachers=data_store.teachers,
-        slots=data_store.slots,
-        availability=data_store.availability,
+        "teacher_windows.html",
+        page_title="Time Windows",
+        teacher_cards=teacher_cards,
+        days=["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
     )
+
+
+@app.route("/teacher-windows/add", methods=["POST"])
+def add_teacher_window():
+    teacher_id = request.form.get("teacher_id", "").strip()
+    day = request.form.get("day", "").strip()
+    start_time = request.form.get("start", "").strip()
+    end_time = request.form.get("end", "").strip()
+    if teacher_id not in data_store.teachers or day == "" or start_time == "" or end_time == "":
+        flash("Enter valid teacher, day, start time, and end time.", "error")
+        return redirect(url_for("teacher_windows"))
+    if not data_store._is_valid_hhmm(start_time) or not data_store._is_valid_hhmm(end_time) or start_time > end_time:
+        flash("Use 24-hour HH:MM times with start before or equal to end.", "error")
+        return redirect(url_for("teacher_windows"))
+    if teacher_id not in data_store.teacher_windows:
+        data_store.teacher_windows[teacher_id] = []
+    data_store.teacher_windows[teacher_id].append({"day": day, "start": start_time, "end": end_time})
+    flash("Time window added.", "success")
+    return redirect(url_for("teacher_windows"))
+
+
+@app.route("/teacher-windows/delete", methods=["POST"])
+def delete_teacher_window():
+    teacher_id = request.form.get("teacher_id", "").strip()
+    raw_index = request.form.get("index", "").strip()
+    if teacher_id in data_store.teacher_windows and raw_index.isdigit():
+        window_index = int(raw_index)
+        windows_list = data_store.teacher_windows[teacher_id]
+        if 0 <= window_index < len(windows_list):
+            windows_list.pop(window_index)
+            flash("Time window deleted.", "success")
+            return redirect(url_for("teacher_windows"))
+    flash("Could not delete time window.", "error")
+    return redirect(url_for("teacher_windows"))
 
 
 @app.route("/run-assignment", methods=["POST"])
@@ -285,6 +317,61 @@ def report():
         })
     report_rows.sort(key=lambda row: (row["utilization"], row["duties"]), reverse=True)
     return render_template("report.html", page_title="Utilization Report", report_rows=report_rows)
+
+
+def _schedule_row_key(row):
+    return (row["day"], row["time"])
+
+
+@app.route("/teacher-schedule")
+def teacher_schedule():
+    query = request.args.get("q", "").strip()
+    matches = []
+    if query != "":
+        duties = scheduler.get_current_duties()
+        lowered_query = query.lower()
+        for teacher_id in data_store.teachers:
+            teacher = data_store.teachers[teacher_id]
+            if lowered_query not in teacher["name"].lower():
+                continue
+            schedule_rows = []
+            for assignment in data_store.assignments:
+                if teacher_id not in assignment["teacher_ids"]:
+                    continue
+                slot = data_store.slots.get(assignment["slot_id"], {})
+                room = data_store.rooms.get(assignment["room_id"], {})
+                partner_name = "None"
+                for assigned_id in assignment["teacher_ids"]:
+                    if assigned_id != teacher_id:
+                        if assigned_id in data_store.teachers:
+                            partner_name = data_store.teachers[assigned_id]["name"]
+                        else:
+                            partner_name = "Unknown #" + assigned_id
+                        break
+                schedule_rows.append({
+                    "day": slot.get("day", ""),
+                    "time": slot.get("time", ""),
+                    "subject": slot.get("subject", ""),
+                    "room_name": room.get("name", assignment["room_id"]),
+                    "partner_name": partner_name,
+                })
+            schedule_rows.sort(key=_schedule_row_key)
+            matches.append({
+                "id": teacher_id,
+                "name": teacher["name"],
+                "cadre": teacher["cadre"],
+                "slug": _cadre_slug(teacher["cadre"]),
+                "duties": duties.get(teacher_id, 0),
+                "max_cap": teacher["max_cap"],
+                "windows": data_store.teacher_windows.get(teacher_id, []),
+                "rows": schedule_rows,
+            })
+    return render_template(
+        "teacher_schedule.html",
+        page_title="Teacher Schedule",
+        query=query,
+        matches=matches,
+    )
 
 
 @app.route("/save", methods=["POST"])

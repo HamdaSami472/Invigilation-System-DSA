@@ -3,7 +3,7 @@ import json
 teachers = {}
 rooms = {}
 slots = {}
-availability = {}
+teacher_windows = {}
 assignments = []
 history = []
 next_id = {"teacher": 1, "room": 1, "slot": 1}
@@ -14,7 +14,7 @@ def clear_all():
     teachers.clear()
     rooms.clear()
     slots.clear()
-    availability.clear()
+    teacher_windows.clear()
     assignments.clear()
     history.clear()
     next_id["teacher"] = 1
@@ -22,17 +22,52 @@ def clear_all():
     next_id["slot"] = 1
 
 
-def save_to_json(path="data.json"):
-    """Serialize in-memory state to JSON, converting availability sets to lists."""
-    availability_lists = {}
-    for teacher_id in availability:
-        availability_lists[teacher_id] = sorted(list(availability[teacher_id]))
+def _is_valid_hhmm(value):
+    if len(value) != 5 or value[2] != ":":
+        return False
+    hours_part = value[0:2]
+    minutes_part = value[3:5]
+    if not hours_part.isdigit() or not minutes_part.isdigit():
+        return False
+    hours_num = int(hours_part)
+    minutes_num = int(minutes_part)
+    if hours_num < 0 or hours_num > 23 or minutes_num < 0 or minutes_num > 59:
+        return False
+    return True
 
+
+def teacher_available_in_slot(teacher_id, slot_id):
+    """Return True if any declared window for teacher_id covers slot_id's day and time."""
+    if teacher_id not in teacher_windows or slot_id not in slots:
+        return False
+    slot = slots[slot_id]
+    slot_time = slot.get("time", "")
+    parts = slot_time.split("-")
+    if len(parts) != 2:
+        return False
+    slot_start = parts[0].strip()
+    slot_end = parts[1].strip()
+    if not _is_valid_hhmm(slot_start) or not _is_valid_hhmm(slot_end):
+        return False
+    if slot_start > slot_end:
+        return False
+    for window in teacher_windows[teacher_id]:
+        if window.get("day") == slot.get("day"):
+            window_start = window.get("start", "").strip()
+            window_end = window.get("end", "").strip()
+            if _is_valid_hhmm(window_start) and _is_valid_hhmm(window_end):
+                if slot_start >= window_start and slot_end <= window_end:
+                    return True
+    return False
+
+
+def save_to_json(path="data.json"):
+    """Serialize in-memory state to JSON."""
     payload = {
         "teachers": teachers,
         "rooms": rooms,
         "slots": slots,
-        "availability": availability_lists,
+        "teacher_windows": teacher_windows,
         "assignments": assignments,
         "history": history,
         "next_id": next_id,
@@ -42,7 +77,7 @@ def save_to_json(path="data.json"):
 
 
 def load_from_json(path="data.json"):
-    """Load state from JSON and restore availability lists back to sets."""
+    """Load state from JSON into the in-memory collections."""
     with open(path, "r", encoding="utf-8") as input_file:
         payload = json.load(input_file)
 
@@ -50,14 +85,11 @@ def load_from_json(path="data.json"):
     teachers.update(payload.get("teachers", {}))
     rooms.update(payload.get("rooms", {}))
     slots.update(payload.get("slots", {}))
-
-    raw_availability = payload.get("availability", {})
-    for teacher_id in raw_availability:
-        availability[teacher_id] = set(raw_availability[teacher_id])
+    teacher_windows.update(payload.get("teacher_windows", {}))
 
     for teacher_id in teachers:
-        if teacher_id not in availability:
-            availability[teacher_id] = set()
+        if teacher_id not in teacher_windows:
+            teacher_windows[teacher_id] = []
 
     assignments.extend(payload.get("assignments", []))
     history.extend(payload.get("history", []))

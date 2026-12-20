@@ -11,9 +11,11 @@ CADRE_CAPS = {
     "Teaching Assistant": 7,
 }
 
+TIME_WINDOWS = ["09:00-11:00", "11:00-13:00", "14:00-16:00"]
+
 
 def seed_data():
-    """Populate the in-memory store with 12 teachers, 3 rooms, 4 slots, and availability."""
+    """Populate the in-memory store with 12 teachers, 3 rooms, 4 slots, and time windows."""
     data_store.clear_all()
 
     teacher_roster = [
@@ -26,6 +28,9 @@ def seed_data():
         ("Maam Maidah", "Assistant Lecturer", ["Programming Fundamentals"]),
         ("Maam Tazeem", "Teaching Fellow", ["Computer Architecture", "Digital Logic"]),
         ("Sir Nasim", "Teaching Assistant", ["Linear Algebra"]),
+        ("Sir Ahmed", "Assistant Professor", ["Artificial Intelligence"]),
+        ("Maam Sana", "Assistant Lecturer", ["Web Technologies"]),
+        ("Sir Bilal", "Teaching Fellow", ["Calculus"]),
     ]
 
     for name, cadre, subjects in teacher_roster:
@@ -37,7 +42,7 @@ def seed_data():
             "subjects": list(subjects),
             "max_cap": CADRE_CAPS[cadre],
         }
-        data_store.availability[teacher_id] = set()
+        data_store.teacher_windows[teacher_id] = []
 
     room_roster = [
         ("N6", 120, "Lecture Theater"),
@@ -55,10 +60,10 @@ def seed_data():
         }
 
     slot_roster = [
-        ("Monday", "09:00-11:00", "Data Structures", ["1", "2"]),
-        ("Monday", "14:00-16:00", "Operating Systems", ["1", "2", "3"]),
-        ("Tuesday", "09:00-11:00", "Database Systems", ["2", "3"]),
-        ("Tuesday", "14:00-16:00", "Computer Networks", ["1", "3"]),
+        ("Monday", TIME_WINDOWS[0], "Data Structures", ["1", "2"]),
+        ("Monday", TIME_WINDOWS[2], "Operating Systems", ["1", "3"]),
+        ("Tuesday", TIME_WINDOWS[1], "Database Systems", ["2", "3"]),
+        ("Tuesday", TIME_WINDOWS[2], "Computer Networks", ["1", "3"]),
     ]
 
     for day, time, subject, room_ids in slot_roster:
@@ -71,8 +76,31 @@ def seed_data():
             "room_ids": list(room_ids),
         }
 
+    window_pairs = [
+        (0, 1),
+        (0, 2),
+        (0, 3),
+        (1, 2),
+        (1, 3),
+        (2, 3),
+        (0, 1),
+        (0, 2),
+        (0, 3),
+        (1, 2),
+        (1, 3),
+        (2, 3),
+    ]
     random.seed(42)
-    for teacher_id in data_store.teachers:
-        for slot_id in data_store.slots:
-            if random.random() < 0.65:
-                data_store.availability[teacher_id].add(slot_id)
+    random.shuffle(window_pairs)
+
+    slot_ids = list(data_store.slots.keys())
+    teacher_ids = list(data_store.teachers.keys())
+    for index in range(len(teacher_ids)):
+        teacher_id = teacher_ids[index]
+        first_slot_index, second_slot_index = window_pairs[index]
+        for slot_index in (first_slot_index, second_slot_index):
+            slot = data_store.slots[slot_ids[slot_index]]
+            start_time, end_time = slot["time"].split("-")
+            data_store.teacher_windows[teacher_id].append(
+                {"day": slot["day"], "start": start_time, "end": end_time}
+            )

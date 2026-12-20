@@ -28,20 +28,19 @@ def get_current_duties():
 
 def find_eligible_teachers(slot_id, subject, assigned_this_slot, duties, max_caps, subject_map):
     """Return teacher IDs eligible for an assignment in the given slot and subject."""
-    excluded_teachers = subject_map.get(subject, set())
-    eligible_teachers = []
+    slot = data_store.slots[slot_id]
+    eligible = []
     for teacher_id in data_store.teachers:
-        available_slots = data_store.availability.get(teacher_id, set())
-        if slot_id not in available_slots:
-            continue
-        if teacher_id in excluded_teachers:
-            continue
         if teacher_id in assigned_this_slot:
+            continue
+        if teacher_id in subject_map.get(subject, set()):
             continue
         if duties[teacher_id] >= max_caps[teacher_id]:
             continue
-        eligible_teachers.append(teacher_id)
-    return eligible_teachers
+        if not data_store.teacher_available_in_slot(teacher_id, slot_id):
+            continue
+        eligible.append(teacher_id)
+    return eligible
 
 
 def _slot_sort_key(slot_id):
@@ -139,18 +138,11 @@ def transfer_duty(slot_id, teacher_id):
     if target_assignment is None:
         return {"success": False, "message": "assignment not found for selected slot and teacher"}
 
-    if teacher_id not in data_store.availability:
-        data_store.availability[teacher_id] = set()
-    was_available = slot_id in data_store.availability[teacher_id]
-    if was_available:
-        data_store.availability[teacher_id].remove(slot_id)
-
     assigned_this_slot = set()
     for assignment in data_store.assignments:
         if assignment["slot_id"] == slot_id:
             for assigned_teacher_id in assignment["teacher_ids"]:
-                if assigned_teacher_id != teacher_id:
-                    assigned_this_slot.add(assigned_teacher_id)
+                assigned_this_slot.add(assigned_teacher_id)
 
     duties = get_current_duties()
     duties[teacher_id] = duties[teacher_id] - 1
@@ -176,8 +168,6 @@ def transfer_duty(slot_id, teacher_id):
         replacement_heap.push(candidate_id, priority_key)
 
     if replacement_heap.is_empty():
-        if was_available:
-            data_store.availability[teacher_id].add(slot_id)
         return {"success": False, "message": "no eligible replacement"}
 
     best_pair = replacement_heap.pop_min()
@@ -244,10 +234,6 @@ def undo_last():
                         restored_teachers.append(assigned_teacher_id)
                 assignment["teacher_ids"] = restored_teachers
                 break
-        old_teacher_id = last_entry["old_teacher"]
-        if old_teacher_id not in data_store.availability:
-            data_store.availability[old_teacher_id] = set()
-        data_store.availability[old_teacher_id].add(last_entry["slot_id"])
 
     get_current_duties()
     return {"success": True, "message": "undid last action"}
@@ -302,9 +288,8 @@ def verify_schedule():
     for assignment in data_store.assignments:
         slot_id = assignment["slot_id"]
         for teacher_id in assignment["teacher_ids"]:
-            available_slots = data_store.availability.get(teacher_id, set())
-            if slot_id not in available_slots:
-                unavailable_assigned.append(slot_id + ":" + teacher_id)
+            if not data_store.teacher_available_in_slot(teacher_id, slot_id):
+                unavailable_assigned.append(teacher_id)
 
     checks = [
         {

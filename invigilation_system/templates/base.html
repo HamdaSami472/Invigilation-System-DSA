@@ -16,10 +16,11 @@
             <a class="nav-link{% if request.path == '/' %} active{% endif %}" href="{{ url_for('index') }}">Dashboard</a>
             <a class="nav-link{% if request.path == '/teachers' %} active{% endif %}" href="{{ url_for('teachers') }}">Teachers</a>
             <a class="nav-link{% if request.path == '/rooms' %} active{% endif %}" href="{{ url_for('rooms') }}">Rooms</a>
-            <a class="nav-link{% if request.path == '/slots' %} active{% endif %}" href="{{ url_for('slots') }}">Exam Slots</a>
-            <a class="nav-link{% if request.path == '/availability' %} active{% endif %}" href="{{ url_for('availability') }}">Availability</a>
-            <a class="nav-link{% if request.path == '/assign' %} active{% endif %}" href="{{ url_for('assign') }}">Assign &amp; Verify</a>
+            <a class="nav-link{% if request.path == '/slots' %} active{% endif %}" href="{{ url_for('slots') }}">Slots</a>
+            <a class="nav-link{% if request.path == '/teacher-windows' %} active{% endif %}" href="{{ url_for('teacher_windows') }}">Time Windows</a>
+            <a class="nav-link{% if request.path == '/assign' %} active{% endif %}" href="{{ url_for('assign') }}">Assign</a>
             <a class="nav-link{% if request.path == '/report' %} active{% endif %}" href="{{ url_for('report') }}">Report</a>
+            <a class="nav-link{% if request.path == '/teacher-schedule' %} active{% endif %}" href="{{ url_for('teacher_schedule') }}">🔍 Teacher Schedule</a>
         </nav>
     </aside>
 
