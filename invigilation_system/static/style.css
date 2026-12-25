@@ -147,3 +147,150 @@
         grid-template-columns: 1fr;
     }
 }
+
+.check-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.check-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: var(--radius-pill);
+    font-size: 0.82rem;
+    font-weight: 600;
+    border: 1px solid var(--border);
+}
+
+.check-pass {
+    background-color: var(--success-soft);
+    color: var(--success);
+    border-color: var(--success);
+}
+
+.check-fail {
+    background-color: var(--danger-soft);
+    color: var(--danger);
+    border-color: var(--danger);
+}
+
+.check-icon {
+    font-weight: 700;
+}
+
+.check-detail {
+    font-weight: 500;
+    font-size: 0.78rem;
+}
+
+.slot-card-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+}
+
+.slot-card-title {
+    margin-bottom: 6px;
+    color: var(--primary);
+}
+
+.slot-card-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.badge-short {
+    background-color: var(--danger-soft);
+    color: var(--danger);
+    border: 1px solid var(--danger);
+}
+
+.row-short td {
+    background-color: var(--danger-soft);
+}
+
+.transfer-card {
+    border-left: 4px solid var(--accent);
+}
+
+.date-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding-bottom: 12px;
+    margin-bottom: 16px;
+    border-bottom: 2px solid var(--primary);
+}
+
+.date-card-title {
+    margin-bottom: 0;
+    font-size: 1.18rem;
+    color: var(--primary);
+}
+
+.time-block {
+    background-color: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control);
+    padding: 14px;
+    margin-bottom: 14px;
+}
+
+.time-block:last-child {
+    margin-bottom: 0;
+}
+
+.time-block-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.time-range-badge {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: var(--radius-pill);
+    background-color: var(--primary);
+    color: var(--text-on-primary);
+    font-size: 0.84rem;
+    font-weight: 700;
+}
+
+.slot-entry {
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control);
+    padding: 12px;
+    margin-bottom: 12px;
+}
+
+.slot-entry:last-child {
+    margin-bottom: 0;
+}
+
+.slot-entry-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+}
+
+.slot-subject {
+    font-size: 1rem;
+    color: var(--text);
+}

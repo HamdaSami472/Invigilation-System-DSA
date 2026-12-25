@@ -31,15 +31,18 @@ def _pending_ping_count():
     return count
 
 
-def _has_duplicate_slot(day, time, exclude_slot_id=None):
-    target_day = day.strip().lower()
+def _has_duplicate_slot(day, time, subject, exam_date="", exclude_slot_id=None):
+    target_date_key = exam_date.strip().lower() if exam_date.strip() != "" else day.strip().lower()
     target_time = time.strip().lower()
+    target_subject = subject.strip().lower()
     for existing_slot_id, existing_slot in data_store.slots.items():
         if exclude_slot_id is not None and existing_slot_id == exclude_slot_id:
             continue
-        existing_day = existing_slot.get("day", "").strip().lower()
+        existing_exam_date = existing_slot.get("exam_date", "").strip().lower()
+        existing_date_key = existing_exam_date if existing_exam_date != "" else existing_slot.get("day", "").strip().lower()
         existing_time = existing_slot.get("time", "").strip().lower()
-        if existing_day == target_day and existing_time == target_time:
+        existing_subject = existing_slot.get("subject", "").strip().lower()
+        if existing_date_key == target_date_key and existing_time == target_time and existing_subject == target_subject:
             return True
     return False
 
@@ -264,8 +267,8 @@ def slots():
         if day == "" or time == "" or subject == "" or len(room_ids) == 0:
             flash("Fill in day, time, subject, and at least one room.", "error")
             return redirect(url_for("slots"))
-        if _has_duplicate_slot(day, time):
-            flash("A slot already exists for " + day + " " + time, "error")
+        if _has_duplicate_slot(day, time, subject, exam_date=exam_date):
+            flash("This subject already has an exam scheduled at this date and time.", "error")
             return redirect(url_for("slots"))
         if supervisor_id != "" and supervisor_id not in data_store.teachers:
             supervisor_id = ""
@@ -308,8 +311,8 @@ def edit_slot(slot_id):
         if day == "" or time == "" or subject == "" or len(room_ids) == 0:
             flash("Fill in day, time, subject, and at least one room.", "error")
             return redirect(url_for("edit_slot", slot_id=slot_id))
-        if _has_duplicate_slot(day, time, exclude_slot_id=slot_id):
-            flash("A slot already exists for " + day + " " + time, "error")
+        if _has_duplicate_slot(day, time, subject, exam_date=exam_date, exclude_slot_id=slot_id):
+            flash("This subject already has an exam scheduled at this date and time.", "error")
             return redirect(url_for("edit_slot", slot_id=slot_id))
         if supervisor_id != "" and supervisor_id not in data_store.teachers:
             supervisor_id = ""
@@ -403,7 +406,7 @@ def delete_teacher_window():
 
 @app.route("/run-assignment", methods=["POST"])
 def run_assignment():
-    result = scheduler.run_assignment()
+    result = scheduler.run_assignment(randomize=True)
     if len(result["warnings"]) > 0:
         for warning in result["warnings"]:
             flash(warning, "warning")
@@ -412,27 +415,127 @@ def run_assignment():
     return redirect(url_for("assign"))
 
 
+@app.route("/shuffle-assignment", methods=["POST"])
+def shuffle_assignment():
+    result = scheduler.run_assignment(randomize=True)
+    if len(result["warnings"]) > 0:
+        for warning in result["warnings"]:
+            flash(warning, "warning")
+    else:
+        flash("Shuffled into a fresh valid schedule.", "success")
+    return redirect(url_for("assign"))
+
+
+def _format_exam_date_header(exam_date, day):
+    cleaned_date = exam_date.strip()
+    cleaned_day = day.strip()
+    if cleaned_date != "":
+        try:
+            parsed_date = datetime.strptime(cleaned_date, "%Y-%m-%d")
+            weekday = cleaned_day if cleaned_day != "" else parsed_date.strftime("%A")
+            return str(parsed_date.day) + " " + parsed_date.strftime("%B %Y") + " — " + weekday
+        except ValueError:
+            if cleaned_day != "":
+                return cleaned_date + " — " + cleaned_day
+            return cleaned_date
+    return cleaned_day
+
+
+def _date_group_sort_key(group):
+    if group["exam_date"] != "":
+        return (0, group["exam_date"])
+    return (1, group["day"].lower())
+
+
 @app.route("/assign")
 def assign():
-    cell_teachers = {}
+    assignment_map = {}
     for assignment in data_store.assignments:
-        cell_key = assignment["slot_id"] + ":" + assignment["room_id"]
-        teacher_names = []
-        for teacher_id in assignment["teacher_ids"]:
-            if teacher_id in data_store.teachers:
-                teacher_names.append(data_store.teachers[teacher_id]["name"])
-            else:
-                teacher_names.append("Unknown #" + teacher_id)
-        cell_teachers[cell_key] = teacher_names
+        pair_key = assignment["slot_id"] + ":" + assignment["room_id"]
+        assignment_map[pair_key] = assignment["teacher_ids"]
+    sorted_slot_ids = sorted(list(data_store.slots.keys()), key=scheduler._slot_sort_key)
+    grouped_by_date = {}
+    for slot_id in sorted_slot_ids:
+        slot = data_store.slots[slot_id]
+        exam_date = slot.get("exam_date", "").strip()
+        day = slot.get("day", "").strip()
+        time = slot.get("time", "").strip()
+        date_key = exam_date if exam_date != "" else day
+        if date_key not in grouped_by_date:
+            grouped_by_date[date_key] = {
+                "exam_date": exam_date,
+                "day": day,
+                "header": _format_exam_date_header(exam_date, day),
+                "time_map": {},
+                "slot_count": 0,
+            }
+        date_entry = grouped_by_date[date_key]
+        if time not in date_entry["time_map"]:
+            date_entry["time_map"][time] = []
+        supervisor_id = slot.get("supervisor_id", "")
+        supervisor_name = ""
+        if supervisor_id != "" and supervisor_id in data_store.teachers:
+            supervisor_name = data_store.teachers[supervisor_id]["name"]
+        room_rows = []
+        for room_id in slot["room_ids"]:
+            room_name = room_id
+            building = ""
+            if room_id in data_store.rooms:
+                room_name = data_store.rooms[room_id]["name"]
+                building = data_store.rooms[room_id].get("building", "")
+            pair_key = slot_id + ":" + room_id
+            teacher_ids = assignment_map.get(pair_key, [])
+            invigilator_names = []
+            for teacher_id in teacher_ids:
+                if teacher_id in data_store.teachers:
+                    invigilator_names.append(data_store.teachers[teacher_id]["name"])
+                else:
+                    invigilator_names.append("Unknown #" + teacher_id)
+            room_rows.append({
+                "name": room_name,
+                "building": building,
+                "invigilator_1": invigilator_names[0] if len(invigilator_names) >= 1 else "",
+                "invigilator_2": invigilator_names[1] if len(invigilator_names) >= 2 else "",
+                "count": len(invigilator_names),
+                "short": len(invigilator_names) < 2,
+            })
+        date_entry["time_map"][time].append({
+            "id": slot_id,
+            "subject": slot.get("subject", ""),
+            "supervisor_name": supervisor_name,
+            "rooms": room_rows,
+        })
+        date_entry["slot_count"] = date_entry["slot_count"] + 1
+    date_groups = []
+    for date_entry in grouped_by_date.values():
+        time_blocks = []
+        for time_label in sorted(date_entry["time_map"].keys()):
+            time_blocks.append({
+                "time": time_label,
+                "slots": date_entry["time_map"][time_label],
+            })
+        date_groups.append({
+            "exam_date": date_entry["exam_date"],
+            "day": date_entry["day"],
+            "header": date_entry["header"],
+            "slot_count": date_entry["slot_count"],
+            "time_blocks": time_blocks,
+        })
+    date_groups.sort(key=_date_group_sort_key)
     checks = scheduler.verify_schedule()
+    passed_count = 0
+    for check in checks:
+        if check["passed"]:
+            passed_count = passed_count + 1
     return render_template(
         "assign.html",
         page_title="Assign & Verify",
         slots=data_store.slots,
-        rooms=data_store.rooms,
+        date_groups=date_groups,
         teachers=data_store.teachers,
-        cell_teachers=cell_teachers,
         checks=checks,
+        passed_count=passed_count,
+        total_checks=len(checks),
         history_count=len(data_store.history),
     )
 

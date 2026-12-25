@@ -1,3 +1,5 @@
+import random
+
 import data_store
 from graph import Graph
 from structures import MinHeap, Queue, Stack
@@ -105,7 +107,7 @@ def _slot_sort_key(slot_id):
     return (slot["day"], slot["time"], int(slot_id))
 
 
-def run_assignment():
+def run_assignment(randomize=False):
     """Assign two invigilators per room across all exam slots using Queue, MinHeap, and Stack."""
     data_store.assignments.clear()
     data_store.history.clear()
@@ -145,7 +147,19 @@ def run_assignment():
 
             candidate_heap = MinHeap()
             for teacher_id in eligible_teachers:
-                priority_key = (duties[teacher_id] / max_caps[teacher_id], duties[teacher_id], teacher_id)
+                if randomize:
+                    priority_key = (
+                        duties[teacher_id] / max_caps[teacher_id],
+                        duties[teacher_id],
+                        random.random(),
+                        teacher_id,
+                    )
+                else:
+                    priority_key = (
+                        duties[teacher_id] / max_caps[teacher_id],
+                        duties[teacher_id],
+                        teacher_id,
+                    )
                 candidate_heap.push(teacher_id, priority_key)
 
             if candidate_heap.size() < 2:

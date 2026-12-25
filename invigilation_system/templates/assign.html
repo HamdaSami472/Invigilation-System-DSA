@@ -1,106 +1,117 @@
 {% extends "base.html" %}
 
 {% block content %}
-<div class="card">
-    <div class="actions-row">
-        <form method="post" action="{{ url_for('run_assignment') }}">
-            <button class="btn btn-primary" type="submit">Run Assignment</button>
-        </form>
-        <form method="post" action="{{ url_for('undo') }}" data-confirm="Undo the last assignment or transfer?">
-            <button class="btn btn-secondary" type="submit">Undo ({{ history_count }})</button>
-        </form>
-        <a class="btn btn-secondary" href="{{ url_for('export_csv') }}">Download CSV</a>
-        <a class="btn btn-secondary" href="{{ url_for('export_print') }}" target="_blank">Print / Save as PDF</a>
+<div class="card assign-topbar">
+    <div class="card-header">
+        <div class="actions-row">
+            <form method="post" action="{{ url_for('run_assignment') }}">
+                <button class="btn btn-primary" type="submit">Run Assignment</button>
+            </form>
+            <form method="post" action="{{ url_for('shuffle_assignment') }}">
+                <button class="btn btn-warning" type="submit">Shuffle</button>
+            </form>
+            <form method="post" action="{{ url_for('undo') }}" data-confirm="Undo the last assignment or transfer?">
+                <button class="btn btn-secondary" type="submit">Undo ({{ history_count }})</button>
+            </form>
+            <a class="btn btn-secondary" href="{{ url_for('export_csv') }}">Download CSV</a>
+            <a class="btn btn-secondary" href="{{ url_for('export_print') }}" target="_blank">Print / Save as PDF</a>
+        </div>
+        <span class="badge {% if passed_count == total_checks %}badge-acknowledged{% else %}badge-short{% endif %}">
+            {{ passed_count }} / {{ total_checks }} Passed
+        </span>
+    </div>
+    <div class="check-pills">
+        {% for check in checks %}
+            <div class="check-pill {% if check.passed %}check-pass{% else %}check-fail{% endif %}" title="{{ check.detail }}">
+                <span class="check-icon">{% if check.passed %}&#10003;{% else %}&#10007;{% endif %}</span>
+                <span>{{ check.name }}</span>
+                {% if not check.passed %}
+                    <span class="check-detail">({{ check.detail }})</span>
+                {% endif %}
+            </div>
+        {% endfor %}
     </div>
 </div>
 
-<div class="card">
-    <h2>Timetable</h2>
-    {% if slots and rooms %}
-    <div class="table-wrap">
-        <table>
-            <thead>
-                <tr>
-                    <th>Slot</th>
-                    {% for room_id, room in rooms.items() %}
-                        <th>{{ room.name }}</th>
-                    {% endfor %}
-                </tr>
-            </thead>
-            <tbody>
-                {% for slot_id, slot in slots.items() %}
-                    <tr>
-                        <td>
-                            <strong>Slot {{ slot_id }}: {{ slot.subject }}</strong><br>
-                            {% if slot.get('exam_date', '') %}
-                                <span class="date-tag">{{ slot.get('exam_date') }}</span><br>
-                            {% endif %}
-                            <span class="muted">{{ slot.day }} {{ slot.time }}</span>
-                            {% set sup_id = slot.get('supervisor_id', '') %}
-                            {% if sup_id and sup_id in teachers %}
-                                <br><span class="supervisor-tag">Supervisor: {{ teachers[sup_id].name }}</span>
-                            {% endif %}
-                        </td>
-                        {% for room_id, room in rooms.items() %}
-                            <td>
-                                {% if room_id in slot.room_ids %}
-                                    {% set names = cell_teachers.get(slot_id ~ ':' ~ room_id, []) %}
-                                    {% if names %}
-                                        {% for name in names %}
-                                            <div>{{ name }}</div>
-                                        {% endfor %}
+{% if date_groups %}
+    {% for group in date_groups %}
+    <div class="card date-card">
+        <div class="date-card-header">
+            <h2 class="date-card-title">{{ group.header }}</h2>
+            <span class="badge badge-gold">{{ group.slot_count }} slot{% if group.slot_count != 1 %}s{% endif %}</span>
+        </div>
+
+        {% for block in group.time_blocks %}
+        <div class="time-block">
+            <div class="time-block-header">
+                <span class="time-range-badge">{{ block.time }}</span>
+                <span class="muted">{{ block.slots|length }} subject{% if block.slots|length != 1 %}s{% endif %}</span>
+            </div>
+
+            {% for slot in block.slots %}
+            <div class="slot-entry">
+                <div class="slot-entry-header">
+                    <div class="row-actions">
+                        <strong class="slot-subject">{{ slot.subject }}</strong>
+                        <span class="chip">Slot {{ slot.id }}</span>
+                    </div>
+                    {% if slot.supervisor_name %}
+                        <span class="supervisor-tag">Supervisor: {{ slot.supervisor_name }}</span>
+                    {% else %}
+                        <span class="muted">No supervisor</span>
+                    {% endif %}
+                </div>
+
+                {% if slot.rooms %}
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Room</th>
+                                <th>Building</th>
+                                <th>Invigilator 1</th>
+                                <th>Invigilator 2</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for room in slot.rooms %}
+                            <tr{% if room.short %} class="row-short"{% endif %}>
+                                <td><strong>{{ room.name }}</strong></td>
+                                <td>{{ room.building or '—' }}</td>
+                                <td>{{ room.invigilator_1 or 'Unassigned' }}</td>
+                                <td>{{ room.invigilator_2 or 'Unassigned' }}</td>
+                                <td>
+                                    {% if room.short %}
+                                        <span class="badge badge-short">{{ room.count }} / 2 Assigned</span>
                                     {% else %}
-                                        <span class="muted">Unassigned</span>
+                                        <span class="badge badge-acknowledged">Complete</span>
                                     {% endif %}
-                                {% else %}
-                                    <span class="muted">Not scheduled</span>
-                                {% endif %}
-                            </td>
-                        {% endfor %}
-                    </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="empty-state">No rooms linked to this slot.</p>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+        {% endfor %}
     </div>
-    {% else %}
-    <p class="empty-state">Add exam slots and rooms to view the timetable.</p>
-    {% endif %}
-</div>
-
-<div class="card">
-    <h2>Verification Checks</h2>
-    <div class="table-wrap">
-        <table>
-            <thead>
-                <tr>
-                    <th>Check</th>
-                    <th>Status</th>
-                    <th>Detail</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for check in checks %}
-                    <tr>
-                        <td>{{ check.name }}</td>
-                        <td>
-                            {% if check.passed %}
-                                <span class="status-pass">&#10003; Pass</span>
-                            {% else %}
-                                <span class="status-fail">&#10007; Fail</span>
-                            {% endif %}
-                        </td>
-                        <td>{{ check.detail }}</td>
-                    </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+    {% endfor %}
+{% else %}
+    <div class="card">
+        <p class="empty-state">Add exam slots and rooms to view assignments.</p>
     </div>
-</div>
+{% endif %}
 
-<div class="card">
+<div class="card transfer-card">
     <h2>Transfer Duty</h2>
     <form method="post" action="{{ url_for('transfer') }}" class="form-grid">
-        <div class="field">
+        <div class="field field-wide">
             <label for="transfer-slot">Exam Slot</label>
             <select id="transfer-slot" name="slot_id" required>
                 {% for slot_id, slot in slots.items() %}

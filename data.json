@@ -269,15 +269,23 @@
       "slot_id": "1",
       "room_id": "1",
       "teacher_ids": [
-        "10",
-        "11"
+        "4",
+        "9"
+      ]
+    },
+    {
+      "slot_id": "1",
+      "room_id": "2",
+      "teacher_ids": [
+        "12",
+        "3"
       ]
     },
     {
       "slot_id": "2",
       "room_id": "1",
       "teacher_ids": [
-        "12",
+        "8",
         "5"
       ]
     },
@@ -285,16 +293,56 @@
       "slot_id": "2",
       "room_id": "3",
       "teacher_ids": [
-        "6",
-        "8"
+        "11",
+        "10"
       ]
     },
     {
       "slot_id": "3",
       "room_id": "2",
       "teacher_ids": [
-        "1",
-        "4"
+        "7",
+        "1"
+      ]
+    },
+    {
+      "slot_id": "3",
+      "room_id": "3",
+      "teacher_ids": [
+        "9",
+        "11"
+      ]
+    },
+    {
+      "slot_id": "4",
+      "room_id": "1",
+      "teacher_ids": [
+        "12",
+        "7"
+      ]
+    },
+    {
+      "slot_id": "4",
+      "room_id": "3",
+      "teacher_ids": [
+        "8",
+        "10"
+      ]
+    },
+    {
+      "slot_id": "6",
+      "room_id": "2",
+      "teacher_ids": [
+        "9",
+        "3"
+      ]
+    },
+    {
+      "slot_id": "5",
+      "room_id": "2",
+      "teacher_ids": [
+        "4",
+        "8"
       ]
     }
   ],
@@ -304,8 +352,17 @@
       "slot_id": "1",
       "room_id": "1",
       "teacher_ids": [
-        "10",
-        "11"
+        "4",
+        "9"
+      ]
+    },
+    {
+      "type": "assignment",
+      "slot_id": "1",
+      "room_id": "2",
+      "teacher_ids": [
+        "12",
+        "3"
       ]
     },
     {
@@ -313,7 +370,7 @@
       "slot_id": "2",
       "room_id": "1",
       "teacher_ids": [
-        "12",
+        "8",
         "5"
       ]
     },
@@ -322,8 +379,8 @@
       "slot_id": "2",
       "room_id": "3",
       "teacher_ids": [
-        "6",
-        "8"
+        "11",
+        "10"
       ]
     },
     {
@@ -331,16 +388,54 @@
       "slot_id": "3",
       "room_id": "2",
       "teacher_ids": [
-        "1",
+        "7",
+        "1"
+      ]
+    },
+    {
+      "type": "assignment",
+      "slot_id": "3",
+      "room_id": "3",
+      "teacher_ids": [
+        "9",
+        "11"
+      ]
+    },
+    {
+      "type": "assignment",
+      "slot_id": "4",
+      "room_id": "1",
+      "teacher_ids": [
+        "12",
         "7"
       ]
     },
     {
-      "type": "transfer",
-      "slot_id": "3",
+      "type": "assignment",
+      "slot_id": "4",
+      "room_id": "3",
+      "teacher_ids": [
+        "8",
+        "10"
+      ]
+    },
+    {
+      "type": "assignment",
+      "slot_id": "6",
       "room_id": "2",
-      "old_teacher": "7",
-      "new_teacher": "4"
+      "teacher_ids": [
+        "9",
+        "3"
+      ]
+    },
+    {
+      "type": "assignment",
+      "slot_id": "5",
+      "room_id": "2",
+      "teacher_ids": [
+        "4",
+        "8"
+      ]
     }
   ],
   "pings": [
