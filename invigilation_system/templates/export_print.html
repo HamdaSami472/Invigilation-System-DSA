@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ page_title }} - InvigilPro</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="print-body">
+    <main class="print-page">
+        <div class="print-header">
+            <div>
+                <h1 class="print-title">Invigil<span class="brand-accent">Pro</span> — Exam Invigilation Schedule</h1>
+                <p class="muted">Generated: {{ generated_at }}</p>
+            </div>
+            <div class="row-actions no-print">
+                <button class="btn btn-primary" type="button" onclick="window.print()">Print / Save as PDF</button>
+                <a class="btn btn-secondary" href="{{ url_for('assign') }}">Back to Assign</a>
+            </div>
+        </div>
+
+        {% if export_rows %}
+        <div class="table-wrap print-table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Day</th>
+                        <th>Exam Date</th>
+                        <th>Time</th>
+                        <th>Subject</th>
+                        <th>Room</th>
+                        <th>Supervisor</th>
+                        <th>Invigilator 1</th>
+                        <th>Invigilator 2</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in export_rows %}
+                    <tr>
+                        <td>{{ row.day }}</td>
+                        <td>{{ row.exam_date or '—' }}</td>
+                        <td>{{ row.time }}</td>
+                        <td><strong>{{ row.subject }}</strong></td>
+                        <td>{{ row.room }}</td>
+                        <td>{{ row.supervisor or '—' }}</td>
+                        <td>{{ row.invigilator_1 or 'Unassigned' }}</td>
+                        <td>{{ row.invigilator_2 or 'Unassigned' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="empty-state">No exam slots scheduled yet.</p>
+        {% endif %}
+    </main>
+</body>
+</html>

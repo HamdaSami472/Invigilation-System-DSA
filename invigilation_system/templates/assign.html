@@ -9,6 +9,8 @@
         <form method="post" action="{{ url_for('undo') }}" data-confirm="Undo the last assignment or transfer?">
             <button class="btn btn-secondary" type="submit">Undo ({{ history_count }})</button>
         </form>
+        <a class="btn btn-secondary" href="{{ url_for('export_csv') }}">Download CSV</a>
+        <a class="btn btn-secondary" href="{{ url_for('export_print') }}" target="_blank">Print / Save as PDF</a>
     </div>
 </div>
 

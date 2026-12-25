@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h2>Edit Room #{{ room_id }}</h2>
+        <a class="btn btn-secondary btn-sm" href="{{ url_for('rooms') }}">Back to Rooms</a>
+    </div>
+    <form method="post" action="{{ url_for('edit_room', room_id=room_id) }}" class="form-grid">
+        <div class="field">
+            <label for="edit-room-name">Name</label>
+            <input id="edit-room-name" name="name" type="text" value="{{ room.name }}" required>
+        </div>
+        <div class="field">
+            <label for="edit-room-capacity">Capacity</label>
+            <input id="edit-room-capacity" name="capacity" type="number" min="1" value="{{ room.capacity }}" required>
+        </div>
+        <div class="field">
+            <label for="edit-room-building">Building</label>
+            <input id="edit-room-building" name="building" type="text" value="{{ room.building }}" required>
+        </div>
+        <div class="row-actions">
+            <button class="btn btn-primary" type="submit">Save Changes</button>
+            <a class="btn btn-secondary" href="{{ url_for('rooms') }}">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

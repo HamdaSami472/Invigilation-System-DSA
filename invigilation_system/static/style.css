@@ -19,3 +19,59 @@
     color: var(--muted);
     font-weight: 600;
 }
+
+.print-body {
+    display: block;
+    background-color: var(--bg);
+}
+
+.print-page {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 28px 24px;
+}
+
+.print-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+    padding-bottom: 14px;
+    border-bottom: 2px solid var(--primary);
+}
+
+.print-title {
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: var(--primary);
+}
+
+@media print {
+    .print-body {
+        background-color: var(--surface);
+    }
+
+    .print-page {
+        max-width: none;
+        padding: 0;
+    }
+
+    .no-print {
+        display: none;
+    }
+
+    .print-table-wrap {
+        overflow: visible;
+        border: 1px solid var(--border);
+    }
+
+    .print-table-wrap th {
+        position: static;
+    }
+
+    .print-table-wrap tr {
+        break-inside: avoid;
+    }
+}

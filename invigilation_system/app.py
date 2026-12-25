@@ -1,7 +1,9 @@
+import csv
 from datetime import datetime
+import io
 import os
 
-from flask import Flask, flash, jsonify, redirect, render_template, request, session, url_for
+from flask import Flask, Response, flash, jsonify, redirect, render_template, request, session, url_for
 
 import data_store
 import scheduler
@@ -191,6 +193,29 @@ def rooms():
         flash("Room added.", "success")
         return redirect(url_for("rooms"))
     return render_template("rooms.html", page_title="Rooms", rooms=data_store.rooms)
+
+
+@app.route("/rooms/edit/<room_id>", methods=["GET", "POST"])
+def edit_room(room_id):
+    if room_id not in data_store.rooms:
+        flash("Room not found.", "error")
+        return redirect(url_for("rooms"))
+    if request.method == "POST":
+        name = request.form.get("name", "").strip()
+        building = request.form.get("building", "").strip()
+        raw_capacity = request.form.get("capacity", "").strip()
+        if name == "" or building == "" or not raw_capacity.isdigit() or int(raw_capacity) <= 0:
+            flash("Enter valid room name, positive capacity, and building.", "error")
+            return redirect(url_for("edit_room", room_id=room_id))
+        data_store.rooms[room_id] = {"name": name, "capacity": int(raw_capacity), "building": building}
+        flash("Room updated.", "success")
+        return redirect(url_for("rooms"))
+    return render_template(
+        "room_edit.html",
+        page_title="Edit Room",
+        room_id=room_id,
+        room=data_store.rooms[room_id],
+    )
 
 
 @app.route("/rooms/delete/<room_id>", methods=["POST"])
@@ -598,6 +623,88 @@ def ack_ping(ping_id):
     target_ping["status"] = "acknowledged"
     flash("Ping acknowledged.", "success")
     return redirect(url_for("pings"))
+
+
+def _build_export_rows():
+    assignment_map = {}
+    for assignment in data_store.assignments:
+        pair_key = assignment["slot_id"] + ":" + assignment["room_id"]
+        assignment_map[pair_key] = assignment["teacher_ids"]
+    sorted_slot_ids = sorted(list(data_store.slots.keys()), key=scheduler._slot_sort_key)
+    export_rows = []
+    for slot_id in sorted_slot_ids:
+        slot = data_store.slots[slot_id]
+        supervisor_id = slot.get("supervisor_id", "")
+        supervisor_name = ""
+        if supervisor_id != "" and supervisor_id in data_store.teachers:
+            supervisor_name = data_store.teachers[supervisor_id]["name"]
+        for room_id in slot["room_ids"]:
+            room_name = room_id
+            if room_id in data_store.rooms:
+                room_name = data_store.rooms[room_id]["name"]
+            pair_key = slot_id + ":" + room_id
+            teacher_ids = assignment_map.get(pair_key, [])
+            invigilator_names = []
+            for teacher_id in teacher_ids:
+                if teacher_id in data_store.teachers:
+                    invigilator_names.append(data_store.teachers[teacher_id]["name"])
+                else:
+                    invigilator_names.append("Unknown #" + teacher_id)
+            invigilator_1 = invigilator_names[0] if len(invigilator_names) >= 1 else ""
+            invigilator_2 = invigilator_names[1] if len(invigilator_names) >= 2 else ""
+            export_rows.append({
+                "day": slot.get("day", ""),
+                "exam_date": slot.get("exam_date", ""),
+                "time": slot.get("time", ""),
+                "subject": slot.get("subject", ""),
+                "room": room_name,
+                "supervisor": supervisor_name,
+                "invigilator_1": invigilator_1,
+                "invigilator_2": invigilator_2,
+            })
+    return export_rows
+
+
+@app.route("/export-csv")
+def export_csv():
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow([
+        "Day",
+        "Exam Date",
+        "Time",
+        "Subject",
+        "Room",
+        "Supervisor",
+        "Invigilator 1",
+        "Invigilator 2",
+    ])
+    for row in _build_export_rows():
+        writer.writerow([
+            row["day"],
+            row["exam_date"],
+            row["time"],
+            row["subject"],
+            row["room"],
+            row["supervisor"],
+            row["invigilator_1"],
+            row["invigilator_2"],
+        ])
+    return Response(
+        output.getvalue(),
+        mimetype="text/csv",
+        headers={"Content-Disposition": "attachment; filename=schedule.csv"},
+    )
+
+
+@app.route("/export-print")
+def export_print():
+    return render_template(
+        "export_print.html",
+        page_title="Printable Schedule",
+        export_rows=_build_export_rows(),
+        generated_at=datetime.now().strftime("%Y-%m-%d %H:%M"),
+    )
 
 
 @app.route("/save", methods=["POST"])

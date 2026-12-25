@@ -42,9 +42,12 @@
                         <td>{{ room.capacity }}</td>
                         <td>{{ room.building }}</td>
                         <td>
-                            <form method="post" action="{{ url_for('delete_room', room_id=room_id) }}" data-confirm="Delete {{ room.name }}?">
-                                <button class="btn btn-danger btn-sm" type="submit">Delete</button>
-                            </form>
+                            <div class="row-actions">
+                                <a class="btn btn-secondary btn-sm" href="{{ url_for('edit_room', room_id=room_id) }}">Edit</a>
+                                <form method="post" action="{{ url_for('delete_room', room_id=room_id) }}" data-confirm="Delete {{ room.name }}?">
+                                    <button class="btn btn-danger btn-sm" type="submit">Delete</button>
+                                </form>
+                            </div>
                         </td>
                     </tr>
                 {% endfor %}
