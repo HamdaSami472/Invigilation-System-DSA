@@ -75,3 +75,75 @@
         break-inside: avoid;
     }
 }
+
+.graph-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+    gap: 20px;
+}
+
+.graph-wrap {
+    width: 100%;
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control);
+    background-color: var(--bg);
+    padding: 8px;
+}
+
+.graph-svg {
+    width: 100%;
+    height: auto;
+    display: block;
+    min-width: 340px;
+}
+
+.graph-edge {
+    stroke-width: 2.2;
+    stroke-linecap: round;
+}
+
+.graph-edge-conflict {
+    stroke: var(--danger);
+}
+
+.graph-edge-collab {
+    stroke: var(--success);
+}
+
+.graph-node {
+    stroke-width: 2;
+}
+
+.graph-node-conflict {
+    fill: var(--primary);
+    stroke: var(--surface);
+}
+
+.graph-node-collab {
+    fill: var(--accent);
+    stroke: var(--primary);
+}
+
+.graph-node-id {
+    font-size: 11px;
+    font-weight: 700;
+    fill: var(--text-on-primary);
+    pointer-events: none;
+}
+
+.graph-node-collab + .graph-node-id {
+    fill: var(--text);
+}
+
+.graph-label {
+    font-size: 11px;
+    font-weight: 600;
+    fill: var(--text);
+}
+
+@media (max-width: 640px) {
+    .graph-grid {
+        grid-template-columns: 1fr;
+    }
+}

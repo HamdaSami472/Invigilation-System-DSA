@@ -21,7 +21,11 @@
         </div>
         <div class="field">
             <label for="edit-slot-subject">Subject</label>
-            <input id="edit-slot-subject" name="subject" type="text" value="{{ slot.subject }}" required>
+            <select id="edit-slot-subject" name="subject" required>
+                {% for subject in subjects_list %}
+                    <option value="{{ subject }}"{% if slot.subject == subject %} selected{% endif %}>{{ subject }}</option>
+                {% endfor %}
+            </select>
         </div>
         <div class="field">
             <label for="edit-slot-supervisor">Supervisor</label>

@@ -18,7 +18,11 @@
         </div>
         <div class="field">
             <label for="slot-subject">Subject</label>
-            <input id="slot-subject" name="subject" type="text" required>
+            <select id="slot-subject" name="subject" required>
+                {% for subject in subjects_list %}
+                    <option value="{{ subject }}">{{ subject }}</option>
+                {% endfor %}
+            </select>
         </div>
         <div class="field">
             <label for="slot-supervisor">Supervisor</label>

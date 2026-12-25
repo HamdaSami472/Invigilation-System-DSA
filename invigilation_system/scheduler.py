@@ -1,4 +1,5 @@
 import data_store
+from graph import Graph
 from structures import MinHeap, Queue, Stack
 
 
@@ -25,6 +26,33 @@ def build_supervisor_busy_dates():
                 supervisor_busy_dates[supervisor_id] = set()
             supervisor_busy_dates[supervisor_id].add(exam_date)
     return supervisor_busy_dates
+
+
+def build_conflict_graph():
+    """Return an undirected Graph linking teachers who teach the same subject."""
+    conflict_graph = Graph()
+    for teacher_id in data_store.teachers:
+        conflict_graph.add_node(teacher_id)
+    subject_map = build_subject_exclusion_map()
+    for teacher_set in subject_map.values():
+        teacher_list = list(teacher_set)
+        for index_a in range(len(teacher_list)):
+            for index_b in range(index_a + 1, len(teacher_list)):
+                conflict_graph.add_edge(teacher_list[index_a], teacher_list[index_b])
+    return conflict_graph
+
+
+def build_collaboration_graph():
+    """Return an undirected Graph linking teachers assigned together in the same room and slot."""
+    collaboration_graph = Graph()
+    for teacher_id in data_store.teachers:
+        collaboration_graph.add_node(teacher_id)
+    for assignment in data_store.assignments:
+        teacher_ids = assignment.get("teacher_ids", [])
+        for index_a in range(len(teacher_ids)):
+            for index_b in range(index_a + 1, len(teacher_ids)):
+                collaboration_graph.add_edge(teacher_ids[index_a], teacher_ids[index_b])
+    return collaboration_graph
 
 
 def get_current_duties():
@@ -337,6 +365,25 @@ def verify_schedule():
             if teacher_id in supervisor_busy_dates and slot_exam_date in supervisor_busy_dates[teacher_id]:
                 supervisor_conflicts.append(slot_id + ":" + teacher_id)
 
+    conflict_graph = build_conflict_graph()
+    slot_teachers = {}
+    for assignment in data_store.assignments:
+        slot_id = assignment["slot_id"]
+        if slot_id not in slot_teachers:
+            slot_teachers[slot_id] = []
+        for teacher_id in assignment["teacher_ids"]:
+            if teacher_id not in slot_teachers[slot_id]:
+                slot_teachers[slot_id].append(teacher_id)
+    shared_slot_conflicts = []
+    for slot_id in slot_teachers:
+        teacher_list = slot_teachers[slot_id]
+        for index_a in range(len(teacher_list)):
+            for index_b in range(index_a + 1, len(teacher_list)):
+                first_id = teacher_list[index_a]
+                second_id = teacher_list[index_b]
+                if conflict_graph.has_edge(first_id, second_id):
+                    shared_slot_conflicts.append(slot_id + ":" + first_id + "-" + second_id)
+
     checks = [
         {
             "name": "Every room has exactly two invigilators",
@@ -367,6 +414,11 @@ def verify_schedule():
             "name": "No supervisor invigilates on their paper's day",
             "passed": len(supervisor_conflicts) == 0,
             "detail": "ok" if len(supervisor_conflicts) == 0 else ", ".join(supervisor_conflicts),
+        },
+        {
+            "name": "No conflicting teachers share a slot",
+            "passed": len(shared_slot_conflicts) == 0,
+            "detail": "ok" if len(shared_slot_conflicts) == 0 else ", ".join(shared_slot_conflicts),
         },
     ]
     return checks

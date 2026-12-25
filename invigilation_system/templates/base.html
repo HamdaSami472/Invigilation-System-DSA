@@ -34,6 +34,8 @@
                 href="{{ url_for('report') }}">Report</a>
             <a class="nav-link{% if request.path.startswith('/teacher-schedule') %} active{% endif %}"
                 href="{{ url_for('teacher_schedule') }}"> Teacher Schedule</a>
+            <a class="nav-link{% if request.path.startswith('/graph') %} active{% endif %}"
+                href="{{ url_for('graph_view') }}">Graph</a>
             <a class="nav-link{% if request.path.startswith('/pings') %} active{% endif %}"
                 href="{{ url_for('pings') }}">
                 <span>Pings</span>

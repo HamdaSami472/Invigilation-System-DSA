@@ -1,6 +1,7 @@
 import csv
 from datetime import datetime
 import io
+import math
 import os
 
 from flask import Flask, Response, flash, jsonify, redirect, render_template, request, session, url_for
@@ -286,6 +287,7 @@ def slots():
         slots=data_store.slots,
         rooms=data_store.rooms,
         teachers=data_store.teachers,
+        subjects_list=seed.SUBJECTS,
     )
 
 
@@ -328,6 +330,7 @@ def edit_slot(slot_id):
         slot=data_store.slots[slot_id],
         rooms=data_store.rooms,
         teachers=data_store.teachers,
+        subjects_list=seed.SUBJECTS,
     )
 
 
@@ -704,6 +707,68 @@ def export_print():
         page_title="Printable Schedule",
         export_rows=_build_export_rows(),
         generated_at=datetime.now().strftime("%Y-%m-%d %H:%M"),
+    )
+
+
+def _build_graph_view(graph_obj):
+    node_ids = sorted(graph_obj.adj.keys(), key=lambda value: int(value) if value.isdigit() else value)
+    node_count = len(node_ids)
+    center_x = 300
+    center_y = 210
+    radius = 135
+    label_radius = 162
+    positions = {}
+    nodes = []
+    for index in range(node_count):
+        node_id = node_ids[index]
+        angle = (2 * math.pi * index / node_count) - (math.pi / 2) if node_count > 0 else 0
+        pos_x = round(center_x + radius * math.cos(angle), 1)
+        pos_y = round(center_y + radius * math.sin(angle), 1)
+        label_x = round(center_x + label_radius * math.cos(angle), 1)
+        label_y = round(center_y + label_radius * math.sin(angle), 1)
+        positions[node_id] = (pos_x, pos_y)
+        teacher_name = data_store.teachers[node_id]["name"] if node_id in data_store.teachers else node_id
+        if math.cos(angle) > 0.2:
+            anchor = "start"
+        elif math.cos(angle) < -0.2:
+            anchor = "end"
+        else:
+            anchor = "middle"
+        nodes.append({
+            "id": node_id,
+            "name": teacher_name,
+            "x": pos_x,
+            "y": pos_y,
+            "label_x": label_x,
+            "label_y": label_y,
+            "anchor": anchor,
+        })
+    raw_edges = graph_obj.edges()
+    edges = []
+    for node_a, node_b in raw_edges:
+        if node_a in positions and node_b in positions:
+            x1, y1 = positions[node_a]
+            x2, y2 = positions[node_b]
+            edges.append({"x1": x1, "y1": y1, "x2": x2, "y2": y2})
+    components = graph_obj.connected_components()
+    return {
+        "nodes": nodes,
+        "edges": edges,
+        "node_count": node_count,
+        "edge_count": len(edges),
+        "component_count": len(components),
+    }
+
+
+@app.route("/graph")
+def graph_view():
+    conflict_graph = scheduler.build_conflict_graph()
+    collaboration_graph = scheduler.build_collaboration_graph()
+    return render_template(
+        "graph.html",
+        page_title="Graphs",
+        conflict=_build_graph_view(conflict_graph),
+        collaboration=_build_graph_view(collaboration_graph),
     )
 
 
