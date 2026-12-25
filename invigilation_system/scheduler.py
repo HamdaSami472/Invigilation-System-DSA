@@ -14,6 +14,19 @@ def build_subject_exclusion_map():
     return subject_map
 
 
+def build_supervisor_busy_dates():
+    """Return a dict mapping each supervisor teacher ID to the set of exam dates they supervise."""
+    supervisor_busy_dates = {}
+    for slot in data_store.slots.values():
+        supervisor_id = slot.get("supervisor_id", "")
+        exam_date = slot.get("exam_date", "")
+        if supervisor_id != "" and exam_date != "":
+            if supervisor_id not in supervisor_busy_dates:
+                supervisor_busy_dates[supervisor_id] = set()
+            supervisor_busy_dates[supervisor_id].add(exam_date)
+    return supervisor_busy_dates
+
+
 def get_current_duties():
     """Count current assigned duties per teacher ID from data_store.assignments."""
     duties = {}
@@ -26,9 +39,20 @@ def get_current_duties():
     return duties
 
 
-def find_eligible_teachers(slot_id, subject, assigned_this_slot, duties, max_caps, subject_map):
+def find_eligible_teachers(
+    slot_id,
+    subject,
+    assigned_this_slot,
+    duties,
+    max_caps,
+    subject_map,
+    supervisor_busy_dates=None,
+):
     """Return teacher IDs eligible for an assignment in the given slot and subject."""
+    if supervisor_busy_dates is None:
+        supervisor_busy_dates = build_supervisor_busy_dates()
     slot = data_store.slots[slot_id]
+    slot_exam_date = slot.get("exam_date", "")
     eligible = []
     for teacher_id in data_store.teachers:
         if teacher_id in assigned_this_slot:
@@ -36,6 +60,8 @@ def find_eligible_teachers(slot_id, subject, assigned_this_slot, duties, max_cap
         if teacher_id in subject_map.get(subject, set()):
             continue
         if duties[teacher_id] >= max_caps[teacher_id]:
+            continue
+        if teacher_id in supervisor_busy_dates and slot_exam_date != "" and slot_exam_date in supervisor_busy_dates[teacher_id]:
             continue
         if not data_store.teacher_available_in_slot(teacher_id, slot_id):
             continue
@@ -45,6 +71,9 @@ def find_eligible_teachers(slot_id, subject, assigned_this_slot, duties, max_cap
 
 def _slot_sort_key(slot_id):
     slot = data_store.slots[slot_id]
+    exam_date = slot.get("exam_date", "")
+    if exam_date != "":
+        return (exam_date, slot["time"], int(slot_id))
     return (slot["day"], slot["time"], int(slot_id))
 
 
@@ -54,6 +83,7 @@ def run_assignment():
     data_store.history.clear()
 
     subject_map = build_subject_exclusion_map()
+    supervisor_busy_dates = build_supervisor_busy_dates()
     duties = get_current_duties()
     max_caps = {}
     for teacher_id in data_store.teachers:
@@ -82,6 +112,7 @@ def run_assignment():
                 duties,
                 max_caps,
                 subject_map,
+                supervisor_busy_dates,
             )
 
             candidate_heap = MinHeap()
@@ -152,6 +183,7 @@ def transfer_duty(slot_id, teacher_id):
         max_caps[candidate_id] = data_store.teachers[candidate_id]["max_cap"]
 
     subject_map = build_subject_exclusion_map()
+    supervisor_busy_dates = build_supervisor_busy_dates()
     slot = data_store.slots[slot_id]
     eligible_teachers = find_eligible_teachers(
         slot_id,
@@ -160,6 +192,7 @@ def transfer_duty(slot_id, teacher_id):
         duties,
         max_caps,
         subject_map,
+        supervisor_busy_dates,
     )
 
     replacement_heap = MinHeap()
@@ -240,7 +273,7 @@ def undo_last():
 
 
 def verify_schedule():
-    """Run all five schedule integrity checks and return a list of check results."""
+    """Run all six schedule integrity checks and return a list of check results."""
     assignment_by_slot_room = {}
     for assignment in data_store.assignments:
         pair_key = assignment["slot_id"] + ":" + assignment["room_id"]
@@ -291,6 +324,19 @@ def verify_schedule():
             if not data_store.teacher_available_in_slot(teacher_id, slot_id):
                 unavailable_assigned.append(teacher_id)
 
+    supervisor_busy_dates = build_supervisor_busy_dates()
+    supervisor_conflicts = []
+    for assignment in data_store.assignments:
+        slot_id = assignment["slot_id"]
+        if slot_id not in data_store.slots:
+            continue
+        slot_exam_date = data_store.slots[slot_id].get("exam_date", "")
+        if slot_exam_date == "":
+            continue
+        for teacher_id in assignment["teacher_ids"]:
+            if teacher_id in supervisor_busy_dates and slot_exam_date in supervisor_busy_dates[teacher_id]:
+                supervisor_conflicts.append(slot_id + ":" + teacher_id)
+
     checks = [
         {
             "name": "Every room has exactly two invigilators",
@@ -316,6 +362,11 @@ def verify_schedule():
             "name": "No unavailable teacher assigned",
             "passed": len(unavailable_assigned) == 0,
             "detail": "ok" if len(unavailable_assigned) == 0 else ", ".join(unavailable_assigned),
+        },
+        {
+            "name": "No supervisor invigilates on their paper's day",
+            "passed": len(supervisor_conflicts) == 0,
+            "detail": "ok" if len(supervisor_conflicts) == 0 else ", ".join(supervisor_conflicts),
         },
     ]
     return checks

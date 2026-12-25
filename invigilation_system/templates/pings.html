@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h2>Viewing As</h2>
+        <span class="badge {% if pending_count > 0 %}badge-pending{% else %}badge-acknowledged{% endif %}">
+            {{ pending_count }} Pending
+        </span>
+    </div>
+    <form method="post" action="{{ url_for('set_viewer') }}" class="form-grid">
+        <div class="field field-wide">
+            <label for="ping-viewer">Select Active Supervisor View</label>
+            <select id="ping-viewer" name="viewer_id">
+                <option value="">All (Guest)</option>
+                {% for teacher_id, teacher in teachers.items() %}
+                    <option value="{{ teacher_id }}"{% if viewer_id == teacher_id %} selected{% endif %}>{{ teacher.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <button class="btn btn-primary" type="submit">Set Viewer</button>
+    </form>
+</div>
+
+<div class="card">
+    <h2>Send Paper Status Ping</h2>
+    <form method="post" action="{{ url_for('send_ping') }}" class="form-grid">
+        <div class="field">
+            <label for="ping-slot">Exam Slot</label>
+            <select id="ping-slot" name="slot_id" required>
+                {% for slot_id, slot in slots.items() %}
+                    {% set sup_id = slot.get('supervisor_id', '') %}
+                    <option value="{{ slot_id }}">
+                        Slot {{ slot_id }} - {{ slot.subject }} ({{ slot.day }} {{ slot.time }})
+                        {% if sup_id and sup_id in teachers %}— Sup: {{ teachers[sup_id].name }}{% else %}— No supervisor{% endif %}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="field">
+            <label for="ping-room">Room</label>
+            <select id="ping-room" name="room_id" required>
+                {% for room_id, room in rooms.items() %}
+                    <option value="{{ room_id }}">{{ room.name }} ({{ room.building }})</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="field">
+            <label for="ping-from">From Invigilator</label>
+            <select id="ping-from" name="from_teacher_id" required>
+                {% for teacher_id, teacher in teachers.items() %}
+                    <option value="{{ teacher_id }}">{{ teacher.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="field">
+            <label for="ping-reached">Paper Reached?</label>
+            <select id="ping-reached" name="paper_reached">
+                <option value="no">No — Send Ping</option>
+                <option value="yes">Yes — Paper Reached</option>
+            </select>
+        </div>
+        <div class="field field-wide">
+            <label for="ping-message">Message (optional)</label>
+            <input id="ping-message" name="message" type="text" placeholder="Paper not reached">
+        </div>
+        <button class="btn btn-warning" type="submit">Send Ping</button>
+    </form>
+</div>
+
+{% if grouped_pings %}
+    {% for supervisor_id, ping_list in grouped_pings.items() %}
+    <div class="card">
+        <div class="card-header">
+            <h2>
+                Supervisor:
+                {% if supervisor_id in teachers %}
+                    {{ teachers[supervisor_id].name }}
+                {% else %}
+                    Unknown #{{ supervisor_id }}
+                {% endif %}
+            </h2>
+            <span class="badge badge-gold">{{ ping_list|length }} ping{% if ping_list|length != 1 %}s{% endif %}</span>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Slot</th>
+                        <th>Room</th>
+                        <th>From</th>
+                        <th>Message</th>
+                        <th>Status</th>
+                        <th>Created At</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for ping in ping_list %}
+                    <tr>
+                        <td>#{{ ping.id }}</td>
+                        <td>
+                            {% if ping.slot_id in slots %}
+                                Slot {{ ping.slot_id }}: {{ slots[ping.slot_id].subject }}
+                            {% else %}
+                                Slot {{ ping.slot_id }}
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if ping.room_id in rooms %}
+                                {{ rooms[ping.room_id].name }}
+                            {% else %}
+                                {{ ping.room_id }}
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if ping.from_teacher_id in teachers %}
+                                {{ teachers[ping.from_teacher_id].name }}
+                            {% else %}
+                                {{ ping.from_teacher_id }}
+                            {% endif %}
+                        </td>
+                        <td>{{ ping.message }}</td>
+                        <td>
+                            {% if ping.status == 'pending' %}
+                                <span class="badge badge-pending">Pending</span>
+                            {% else %}
+                                <span class="badge badge-acknowledged">Acknowledged</span>
+                            {% endif %}
+                        </td>
+                        <td class="muted">{{ ping.created_at }}</td>
+                        <td>
+                            {% if ping.to_supervisor_id == viewer_id and ping.status == 'pending' %}
+                                <form method="post" action="{{ url_for('ack_ping', ping_id=ping.id) }}">
+                                    <button class="btn btn-primary btn-sm" type="submit">Acknowledge</button>
+                                </form>
+                            {% else %}
+                                <span class="muted">—</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endfor %}
+{% else %}
+    <div class="card">
+        <p class="empty-state">No pings sent yet.</p>
+    </div>
+{% endif %}
+
+<p class="page-note">Shared dashboard — 'Viewing as' is a UI helper, not authentication.</p>
+{% endblock %}

@@ -6,7 +6,8 @@ slots = {}
 teacher_windows = {}
 assignments = []
 history = []
-next_id = {"teacher": 1, "room": 1, "slot": 1}
+pings = []
+next_id = {"teacher": 1, "room": 1, "slot": 1, "ping": 1}
 
 
 def clear_all():
@@ -17,9 +18,11 @@ def clear_all():
     teacher_windows.clear()
     assignments.clear()
     history.clear()
+    pings.clear()
     next_id["teacher"] = 1
     next_id["room"] = 1
     next_id["slot"] = 1
+    next_id["ping"] = 1
 
 
 def _is_valid_hhmm(value):
@@ -37,9 +40,12 @@ def _is_valid_hhmm(value):
 
 
 def teacher_available_in_slot(teacher_id, slot_id):
-    """Return True if any declared window for teacher_id covers slot_id's day and time."""
-    if teacher_id not in teacher_windows or slot_id not in slots:
+    """Return True if teacher_id has no windows or any window covers slot_id's day and time."""
+    if slot_id not in slots:
         return False
+    windows = teacher_windows.get(teacher_id)
+    if not windows:
+        return True
     slot = slots[slot_id]
     slot_time = slot.get("time", "")
     parts = slot_time.split("-")
@@ -51,7 +57,7 @@ def teacher_available_in_slot(teacher_id, slot_id):
         return False
     if slot_start > slot_end:
         return False
-    for window in teacher_windows[teacher_id]:
+    for window in windows:
         if window.get("day") == slot.get("day"):
             window_start = window.get("start", "").strip()
             window_end = window.get("end", "").strip()
@@ -70,6 +76,7 @@ def save_to_json(path="data.json"):
         "teacher_windows": teacher_windows,
         "assignments": assignments,
         "history": history,
+        "pings": pings,
         "next_id": next_id,
     }
     with open(path, "w", encoding="utf-8") as output_file:
@@ -93,8 +100,10 @@ def load_from_json(path="data.json"):
 
     assignments.extend(payload.get("assignments", []))
     history.extend(payload.get("history", []))
+    pings.extend(payload.get("pings", []))
 
     loaded_next_id = payload.get("next_id", {})
     next_id["teacher"] = loaded_next_id.get("teacher", 1)
     next_id["room"] = loaded_next_id.get("room", 1)
     next_id["slot"] = loaded_next_id.get("slot", 1)
+    next_id["ping"] = loaded_next_id.get("ping", 1)

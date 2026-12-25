@@ -5,16 +5,29 @@
     <h2>Add Exam Slot</h2>
     <form method="post" action="{{ url_for('slots') }}" class="form-grid">
         <div class="field">
-            <label for="slot-day">Day</label>
-            <input id="slot-day" name="day" type="text" required>
+            <label for="slot-exam-date">Exam Date</label>
+            <input id="slot-exam-date" name="exam_date" type="date" data-day-target="slot-day" placeholder="2026-05-12" required>
         </div>
         <div class="field">
-            <label for="slot-time">Time</label>
-            <input id="slot-time" name="time" type="text" required>
+            <label for="slot-day">Day (auto-filled)</label>
+            <input id="slot-day" name="day" type="text" placeholder="Select exam date" readonly required>
+        </div>
+        <div class="field">
+            <label for="slot-time">Time (HH:MM-HH:MM)</label>
+            <input id="slot-time" name="time" type="text" placeholder="09:00-11:00" required>
         </div>
         <div class="field">
             <label for="slot-subject">Subject</label>
             <input id="slot-subject" name="subject" type="text" required>
+        </div>
+        <div class="field">
+            <label for="slot-supervisor">Supervisor</label>
+            <select id="slot-supervisor" name="supervisor_id">
+                <option value="">None</option>
+                {% for teacher_id, teacher in teachers.items() %}
+                    <option value="{{ teacher_id }}">{{ teacher.name }}</option>
+                {% endfor %}
+            </select>
         </div>
         <div class="field">
             <label for="slot-rooms">Rooms</label>
@@ -30,14 +43,17 @@
 
 <div class="card">
     <h2>Exam Slots</h2>
+    {% if slots %}
     <div class="table-wrap">
         <table>
             <thead>
                 <tr>
                     <th>ID</th>
+                    <th>Exam Date</th>
                     <th>Day</th>
                     <th>Time</th>
                     <th>Subject</th>
+                    <th>Supervisor</th>
                     <th>Rooms</th>
                     <th>Action</th>
                 </tr>
@@ -46,23 +62,38 @@
                 {% for slot_id, slot in slots.items() %}
                     <tr>
                         <td>{{ slot_id }}</td>
+                        <td>{{ slot.get('exam_date', '') or '—' }}</td>
                         <td>{{ slot.day }}</td>
                         <td>{{ slot.time }}</td>
-                        <td>{{ slot.subject }}</td>
+                        <td><strong>{{ slot.subject }}</strong></td>
+                        <td>
+                            {% set sup_id = slot.get('supervisor_id', '') %}
+                            {% if sup_id and sup_id in teachers %}
+                                <span class="badge badge-gold">{{ teachers[sup_id].name }}</span>
+                            {% else %}
+                                <span class="muted">None</span>
+                            {% endif %}
+                        </td>
                         <td>
                             {% for room_id in slot.room_ids %}
                                 <span class="chip">{{ rooms[room_id].name if room_id in rooms else room_id }}</span>
                             {% endfor %}
                         </td>
                         <td>
-                            <form method="post" action="{{ url_for('delete_slot', slot_id=slot_id) }}" data-confirm="Delete slot {{ slot_id }} ({{ slot.subject }})?">
-                                <button class="btn btn-danger" type="submit">Delete</button>
-                            </form>
+                            <div class="row-actions">
+                                <a class="btn btn-secondary btn-sm" href="{{ url_for('edit_slot', slot_id=slot_id) }}">Edit</a>
+                                <form method="post" action="{{ url_for('delete_slot', slot_id=slot_id) }}" data-confirm="Delete slot {{ slot_id }} ({{ slot.subject }})?">
+                                    <button class="btn btn-danger btn-sm" type="submit">Delete</button>
+                                </form>
+                            </div>
                         </td>
                     </tr>
                 {% endfor %}
             </tbody>
         </table>
     </div>
+    {% else %}
+    <p class="empty-state">No exam slots scheduled yet.</p>
+    {% endif %}
 </div>
 {% endblock %}

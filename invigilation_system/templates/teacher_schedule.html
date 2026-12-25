@@ -4,7 +4,7 @@
 <div class="card">
     <h2>Search Teacher Schedule</h2>
     <form method="get" action="{{ url_for('teacher_schedule') }}" class="form-grid">
-        <div class="field">
+        <div class="field field-wide">
             <label for="teacher-query">Teacher Name</label>
             <input id="teacher-query" name="q" type="text" value="{{ query }}" placeholder="Type a teacher's name...">
         </div>
@@ -16,8 +16,14 @@
     {% if matches %}
         {% for match in matches %}
         <div class="card">
-            <h2 style="margin-bottom: 4px;">{{ match.name }}</h2>
-            <p class="muted" style="margin-bottom: 14px;">
+            <div class="card-header">
+                <h2>{{ match.name }}</h2>
+                <div class="row-actions">
+                    <span class="badge badge-{{ match.slug }}">{{ match.cadre }}</span>
+                    <span class="badge badge-gold">{{ match.duties }} / {{ match.max_cap }}</span>
+                </div>
+            </div>
+            <p class="muted mb-md">
                 Declared Time Windows:
                 {% if match.windows %}
                     {% for window in match.windows %}{{ window.day }} {{ window.start }}-{{ window.end }}{% if not loop.last %}, {% endif %}{% endfor %}
@@ -27,7 +33,7 @@
             </p>
 
             {% if match.rows %}
-            <div class="table-wrap" style="margin-bottom: 14px;">
+            <div class="table-wrap">
                 <table>
                     <thead>
                         <tr>
@@ -52,18 +58,13 @@
                 </table>
             </div>
             {% else %}
-            <p class="muted" style="margin-bottom: 14px;">No invigilation duties assigned yet.</p>
+            <p class="empty-state">No invigilation duties assigned yet.</p>
             {% endif %}
-
-            <div class="actions-row">
-                <span class="badge badge-{{ match.slug }}">{{ match.cadre }}</span>
-                <span class="muted">Duties: {{ match.duties }} / {{ match.max_cap }}</span>
-            </div>
         </div>
         {% endfor %}
     {% else %}
         <div class="card">
-            <p>No teacher matches '{{ query }}'.</p>
+            <p class="empty-state">No teacher matches '{{ query }}'.</p>
         </div>
     {% endif %}
 {% endif %}

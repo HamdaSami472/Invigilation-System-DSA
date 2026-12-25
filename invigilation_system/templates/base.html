@@ -1,51 +1,89 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ page_title }} - InvigilPro</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
+
 <body>
-    <aside class="sidebar">
+    <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
+
+    <aside id="sidebar" class="sidebar">
         <div class="brand">
-            InvigilPro
+            Invigil<span class="brand-accent">Pro</span>
             <span class="brand-sub">Invigilation Scheduler</span>
         </div>
         <nav class="nav-links">
-            <a class="nav-link{% if request.path == '/' %} active{% endif %}" href="{{ url_for('index') }}">Dashboard</a>
-            <a class="nav-link{% if request.path == '/teachers' %} active{% endif %}" href="{{ url_for('teachers') }}">Teachers</a>
-            <a class="nav-link{% if request.path == '/rooms' %} active{% endif %}" href="{{ url_for('rooms') }}">Rooms</a>
-            <a class="nav-link{% if request.path == '/slots' %} active{% endif %}" href="{{ url_for('slots') }}">Slots</a>
-            <a class="nav-link{% if request.path == '/teacher-windows' %} active{% endif %}" href="{{ url_for('teacher_windows') }}">Time Windows</a>
-            <a class="nav-link{% if request.path == '/assign' %} active{% endif %}" href="{{ url_for('assign') }}">Assign</a>
-            <a class="nav-link{% if request.path == '/report' %} active{% endif %}" href="{{ url_for('report') }}">Report</a>
-            <a class="nav-link{% if request.path == '/teacher-schedule' %} active{% endif %}" href="{{ url_for('teacher_schedule') }}">🔍 Teacher Schedule</a>
+            <a class="nav-link{% if request.path == '/' %} active{% endif %}"
+                href="{{ url_for('index') }}">Dashboard</a>
+            <a class="nav-link{% if request.path.startswith('/teachers') %} active{% endif %}"
+                href="{{ url_for('teachers') }}">Teachers</a>
+            <a class="nav-link{% if request.path.startswith('/rooms') %} active{% endif %}"
+                href="{{ url_for('rooms') }}">Rooms</a>
+            <a class="nav-link{% if request.path.startswith('/slots') %} active{% endif %}"
+                href="{{ url_for('slots') }}">Slots</a>
+            <a class="nav-link{% if request.path.startswith('/teacher-windows') %} active{% endif %}"
+                href="{{ url_for('teacher_windows') }}">Time Windows</a>
+            <a class="nav-link{% if request.path.startswith('/assign') %} active{% endif %}"
+                href="{{ url_for('assign') }}">Assign</a>
+            <a class="nav-link{% if request.path.startswith('/report') %} active{% endif %}"
+                href="{{ url_for('report') }}">Report</a>
+            <a class="nav-link{% if request.path.startswith('/teacher-schedule') %} active{% endif %}"
+                href="{{ url_for('teacher_schedule') }}"> Teacher Schedule</a>
+            <a class="nav-link{% if request.path.startswith('/pings') %} active{% endif %}"
+                href="{{ url_for('pings') }}">
+                <span>Pings</span>
+                {% if pending_ping_count > 0 %}
+                <span class="nav-badge">{{ pending_ping_count }}</span>
+                {% endif %}
+            </a>
         </nav>
+        <div class="sidebar-footer">
+            <form method="post" action="{{ url_for('save') }}">
+                <button class="btn btn-secondary" type="submit">Save</button>
+            </form>
+            <form method="post" action="{{ url_for('load') }}">
+                <button class="btn btn-secondary" type="submit">Load</button>
+            </form>
+        </div>
     </aside>
 
     <div class="main-area">
         <header class="topbar">
-            <h1>{{ page_title }}</h1>
+            <div class="topbar-left">
+                <button id="menu-toggle" class="menu-toggle" type="button" aria-label="Toggle navigation"
+                    aria-expanded="false">&#9776;</button>
+                <h1>{{ page_title }}</h1>
+            </div>
             <div class="topbar-actions">
-                <form method="post" action="{{ url_for('save') }}">
-                    <button class="btn btn-secondary" type="submit">Save</button>
-                </form>
-                <form method="post" action="{{ url_for('load') }}">
-                    <button class="btn btn-secondary" type="submit">Load</button>
+                <a class="ping-pill{% if pending_ping_count == 0 %} zero{% endif %}" href="{{ url_for('pings') }}">
+                    Pings: {{ pending_ping_count }} pending
+                </a>
+                <form class="viewer-form" method="post" action="{{ url_for('set_viewer') }}">
+                    <label class="viewer-label" for="topbar-viewer">Viewing as</label>
+                    <select id="topbar-viewer" class="viewer-select" name="viewer_id" onchange="this.form.submit()">
+                        <option value="">All (Guest)</option>
+                        {% for tid, t in nav_teachers.items() %}
+                        <option value="{{ tid }}" {% if viewer_id==tid %} selected{% endif %}>{{ t.name }}</option>
+                        {% endfor %}
+                    </select>
                 </form>
             </div>
         </header>
 
         <main class="content">
             {% with messages = get_flashed_messages(with_categories=true) %}
-                {% if messages %}
-                    <div class="flash-list">
-                        {% for category, message in messages %}
-                            <div class="flash flash-{{ category }}">{{ message }}</div>
-                        {% endfor %}
-                    </div>
-                {% endif %}
+            {% if messages %}
+            <div class="flash-list">
+                {% for category, message in messages %}
+                <div class="flash flash-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            </div>
+            {% endif %}
             {% endwith %}
 
             {% block content %}{% endblock %}
@@ -54,4 +92,5 @@
 
     <script src="{{ url_for('static', filename='app.js') }}"></script>
 </body>
+
 </html>

@@ -13,6 +13,20 @@ CADRE_CAPS = {
 
 TIME_WINDOWS = ["09:00-11:00", "11:00-13:00", "14:00-16:00"]
 
+SUBJECTS = [
+    "Data Structures",
+    "Algorithms",
+    "Operating Systems",
+    "Database Systems",
+    "Computer Networks",
+    "Software Engineering",
+    "Discrete Mathematics",
+    "Programming Fundamentals",
+    "Computer Architecture",
+    "Digital Logic",
+    "Linear Algebra",
+]
+
 
 def seed_data():
     """Populate the in-memory store with 12 teachers, 3 rooms, 4 slots, and time windows."""
@@ -60,13 +74,13 @@ def seed_data():
         }
 
     slot_roster = [
-        ("Monday", TIME_WINDOWS[0], "Data Structures", ["1", "2"]),
-        ("Monday", TIME_WINDOWS[2], "Operating Systems", ["1", "3"]),
-        ("Tuesday", TIME_WINDOWS[1], "Database Systems", ["2", "3"]),
-        ("Tuesday", TIME_WINDOWS[2], "Computer Networks", ["1", "3"]),
+        ("Monday", TIME_WINDOWS[0], "Data Structures", ["1", "2"], "2026-05-11", "1"),
+        ("Monday", TIME_WINDOWS[2], "Operating Systems", ["1", "3"], "2026-05-11", "2"),
+        ("Tuesday", TIME_WINDOWS[1], "Database Systems", ["2", "3"], "2026-05-12", "5"),
+        ("Tuesday", TIME_WINDOWS[2], "Computer Networks", ["1", "3"], "2026-05-12", "3"),
     ]
 
-    for day, time, subject, room_ids in slot_roster:
+    for day, time, subject, room_ids, exam_date, supervisor_id in slot_roster:
         slot_id = str(data_store.next_id["slot"])
         data_store.next_id["slot"] = data_store.next_id["slot"] + 1
         data_store.slots[slot_id] = {
@@ -74,6 +88,8 @@ def seed_data():
             "time": time,
             "subject": subject,
             "room_ids": list(room_ids),
+            "exam_date": exam_date,
+            "supervisor_id": supervisor_id,
         }
 
     window_pairs = [

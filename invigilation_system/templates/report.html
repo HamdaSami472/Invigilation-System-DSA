@@ -3,6 +3,7 @@
 {% block content %}
 <div class="card">
     <h2>Teacher Utilization Report</h2>
+    {% if report_rows %}
     <div class="table-wrap">
         <table>
             <thead>
@@ -12,13 +13,13 @@
                     <th>Duties</th>
                     <th>Max Cap</th>
                     <th>Utilization %</th>
-                    <th style="width: 220px;">Progress</th>
+                    <th class="col-progress">Progress</th>
                 </tr>
             </thead>
             <tbody>
                 {% for row in report_rows %}
                     <tr>
-                        <td>{{ row.name }}</td>
+                        <td><strong>{{ row.name }}</strong></td>
                         <td><span class="badge badge-{{ row.slug }}">{{ row.cadre }}</span></td>
                         <td>{{ row.duties }}</td>
                         <td>{{ row.max_cap }}</td>
@@ -36,5 +37,8 @@
             </tbody>
         </table>
     </div>
+    {% else %}
+    <p class="empty-state">No teachers available to report.</p>
+    {% endif %}
 </div>
 {% endblock %}

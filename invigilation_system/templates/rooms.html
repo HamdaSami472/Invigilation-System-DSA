@@ -22,6 +22,7 @@
 
 <div class="card">
     <h2>Rooms</h2>
+    {% if rooms %}
     <div class="table-wrap">
         <table>
             <thead>
@@ -37,12 +38,12 @@
                 {% for room_id, room in rooms.items() %}
                     <tr>
                         <td>{{ room_id }}</td>
-                        <td>{{ room.name }}</td>
+                        <td><strong>{{ room.name }}</strong></td>
                         <td>{{ room.capacity }}</td>
                         <td>{{ room.building }}</td>
                         <td>
                             <form method="post" action="{{ url_for('delete_room', room_id=room_id) }}" data-confirm="Delete {{ room.name }}?">
-                                <button class="btn btn-danger" type="submit">Delete</button>
+                                <button class="btn btn-danger btn-sm" type="submit">Delete</button>
                             </form>
                         </td>
                     </tr>
@@ -50,5 +51,8 @@
             </tbody>
         </table>
     </div>
+    {% else %}
+    <p class="empty-state">No rooms added yet.</p>
+    {% endif %}
 </div>
 {% endblock %}

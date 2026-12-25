@@ -10,11 +10,11 @@
         <div class="stat-label">Rooms</div>
         <div class="stat-value">{{ room_count }}</div>
     </div>
-    <div class="stat-card">
+    <div class="stat-card accent">
         <div class="stat-label">Exam Slots</div>
         <div class="stat-value">{{ slot_count }}</div>
     </div>
-    <div class="stat-card">
+    <div class="stat-card accent">
         <div class="stat-label">Room Assignments</div>
         <div class="stat-value">{{ assignment_count }}</div>
     </div>
@@ -41,6 +41,7 @@
         </form>
         <a class="btn btn-secondary" href="{{ url_for('teacher_windows') }}">Time Windows</a>
         <a class="btn btn-secondary" href="{{ url_for('report') }}">View Report</a>
+        <a class="btn btn-warning" href="{{ url_for('pings') }}">Pings ({{ pending_ping_count }})</a>
     </div>
 </div>
 {% endblock %}

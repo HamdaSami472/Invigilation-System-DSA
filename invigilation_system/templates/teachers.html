@@ -16,9 +16,13 @@
                 {% endfor %}
             </select>
         </div>
-        <div class="field">
-            <label for="teacher-subjects">Subjects (comma-separated)</label>
-            <input id="teacher-subjects" name="subjects" type="text">
+        <div class="field field-wide">
+            <label for="teacher-subjects">Subjects (hold Ctrl/Cmd for multiple)</label>
+            <select id="teacher-subjects" name="subjects" multiple size="4">
+                {% for subject in subjects_list %}
+                    <option value="{{ subject }}">{{ subject }}</option>
+                {% endfor %}
+            </select>
         </div>
         <button class="btn btn-primary" type="submit">Add Teacher</button>
     </form>
@@ -26,6 +30,7 @@
 
 <div class="card">
     <h2>Teachers</h2>
+    {% if teacher_rows %}
     <div class="table-wrap">
         <table>
             <thead>
@@ -41,24 +46,34 @@
             <tbody>
                 {% for row in teacher_rows %}
                     <tr>
-                        <td>{{ row.name }}</td>
+                        <td><strong>{{ row.name }}</strong></td>
                         <td><span class="badge badge-{{ row.slug }}">{{ row.cadre }}</span></td>
                         <td>
-                            {% for subject in row.subjects %}
-                                <span class="chip">{{ subject }}</span>
-                            {% endfor %}
+                            {% if row.subjects %}
+                                {% for subject in row.subjects %}
+                                    <span class="chip">{{ subject }}</span>
+                                {% endfor %}
+                            {% else %}
+                                <span class="muted">None</span>
+                            {% endif %}
                         </td>
                         <td>{{ row.max_cap }}</td>
                         <td>{{ row.duties }}</td>
                         <td>
-                            <form method="post" action="{{ url_for('delete_teacher', teacher_id=row.id) }}" data-confirm="Delete {{ row.name }}?">
-                                <button class="btn btn-danger" type="submit">Delete</button>
-                            </form>
+                            <div class="row-actions">
+                                <a class="btn btn-secondary btn-sm" href="{{ url_for('edit_teacher', teacher_id=row.id) }}">Edit</a>
+                                <form method="post" action="{{ url_for('delete_teacher', teacher_id=row.id) }}" data-confirm="Delete {{ row.name }}?">
+                                    <button class="btn btn-danger btn-sm" type="submit">Delete</button>
+                                </form>
+                            </div>
                         </td>
                     </tr>
                 {% endfor %}
             </tbody>
         </table>
     </div>
+    {% else %}
+    <p class="empty-state">No teachers added yet.</p>
+    {% endif %}
 </div>
 {% endblock %}

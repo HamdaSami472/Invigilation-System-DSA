@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h2>Edit Teacher #{{ teacher_id }}</h2>
+        <a class="btn btn-secondary btn-sm" href="{{ url_for('teachers') }}">Back to Teachers</a>
+    </div>
+    <form method="post" action="{{ url_for('edit_teacher', teacher_id=teacher_id) }}" class="form-grid">
+        <div class="field">
+            <label for="edit-teacher-name">Name</label>
+            <input id="edit-teacher-name" name="name" type="text" value="{{ teacher.name }}" required>
+        </div>
+        <div class="field">
+            <label for="edit-teacher-cadre">Cadre</label>
+            <select id="edit-teacher-cadre" name="cadre" required>
+                {% for cadre in cadres %}
+                    <option value="{{ cadre }}"{% if teacher.cadre == cadre %} selected{% endif %}>{{ cadre }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="field field-wide">
+            <label for="edit-teacher-subjects">Subjects (hold Ctrl/Cmd for multiple)</label>
+            <select id="edit-teacher-subjects" name="subjects" multiple size="5">
+                {% for subject in subjects_list %}
+                    <option value="{{ subject }}"{% if subject in teacher.subjects %} selected{% endif %}>{{ subject }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="row-actions">
+            <button class="btn btn-primary" type="submit">Save Changes</button>
+            <a class="btn btn-secondary" href="{{ url_for('teachers') }}">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

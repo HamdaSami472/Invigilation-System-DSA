@@ -14,6 +14,7 @@
 
 <div class="card">
     <h2>Timetable</h2>
+    {% if slots and rooms %}
     <div class="table-wrap">
         <table>
             <thead>
@@ -29,7 +30,14 @@
                     <tr>
                         <td>
                             <strong>Slot {{ slot_id }}: {{ slot.subject }}</strong><br>
+                            {% if slot.get('exam_date', '') %}
+                                <span class="date-tag">{{ slot.get('exam_date') }}</span><br>
+                            {% endif %}
                             <span class="muted">{{ slot.day }} {{ slot.time }}</span>
+                            {% set sup_id = slot.get('supervisor_id', '') %}
+                            {% if sup_id and sup_id in teachers %}
+                                <br><span class="supervisor-tag">Supervisor: {{ teachers[sup_id].name }}</span>
+                            {% endif %}
                         </td>
                         {% for room_id, room in rooms.items() %}
                             <td>
@@ -52,6 +60,9 @@
             </tbody>
         </table>
     </div>
+    {% else %}
+    <p class="empty-state">Add exam slots and rooms to view the timetable.</p>
+    {% endif %}
 </div>
 
 <div class="card">
@@ -91,7 +102,7 @@
             <label for="transfer-slot">Exam Slot</label>
             <select id="transfer-slot" name="slot_id" required>
                 {% for slot_id, slot in slots.items() %}
-                    <option value="{{ slot_id }}">Slot {{ slot_id }} - {{ slot.day }} {{ slot.time }} ({{ slot.subject }})</option>
+                    <option value="{{ slot_id }}">Slot {{ slot_id }} - {% if slot.get('exam_date', '') %}{{ slot.get('exam_date') }} {% endif %}{{ slot.day }} {{ slot.time }} ({{ slot.subject }})</option>
                 {% endfor %}
             </select>
         </div>
@@ -103,7 +114,7 @@
                 {% endfor %}
             </select>
         </div>
-        <button class="btn btn-primary" type="submit">Transfer Duty</button>
+        <button class="btn btn-warning" type="submit">Transfer Duty</button>
     </form>
 </div>
 {% endblock %}

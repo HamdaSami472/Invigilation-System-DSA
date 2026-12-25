@@ -1,6 +1,7 @@
+from datetime import datetime
 import os
 
-from flask import Flask, flash, redirect, render_template, request, url_for
+from flask import Flask, flash, jsonify, redirect, render_template, request, session, url_for
 
 import data_store
 import scheduler
@@ -15,17 +16,38 @@ else:
     seed.seed_data()
 
 
-def _parse_subjects(subjects_text):
-    subjects = []
-    for raw_part in subjects_text.split(","):
-        cleaned = raw_part.strip()
-        if cleaned != "":
-            subjects.append(cleaned)
-    return subjects
-
-
 def _cadre_slug(cadre_name):
     return cadre_name.lower().replace(" ", "-")
+
+
+def _pending_ping_count():
+    count = 0
+    for ping in data_store.pings:
+        if ping.get("status") == "pending":
+            count = count + 1
+    return count
+
+
+def _has_duplicate_slot(day, time, exclude_slot_id=None):
+    target_day = day.strip().lower()
+    target_time = time.strip().lower()
+    for existing_slot_id, existing_slot in data_store.slots.items():
+        if exclude_slot_id is not None and existing_slot_id == exclude_slot_id:
+            continue
+        existing_day = existing_slot.get("day", "").strip().lower()
+        existing_time = existing_slot.get("time", "").strip().lower()
+        if existing_day == target_day and existing_time == target_time:
+            return True
+    return False
+
+
+@app.context_processor
+def inject_global_context():
+    return {
+        "pending_ping_count": _pending_ping_count(),
+        "viewer_id": session.get("viewer_id", ""),
+        "nav_teachers": data_store.teachers,
+    }
 
 
 @app.route("/")
@@ -69,7 +91,7 @@ def teachers():
     if request.method == "POST":
         name = request.form.get("name", "").strip()
         cadre = request.form.get("cadre", "").strip()
-        subjects = _parse_subjects(request.form.get("subjects", ""))
+        subjects = request.form.getlist("subjects")
         if name == "" or cadre not in seed.CADRE_CAPS:
             flash("Enter a valid teacher name and cadre.", "error")
             return redirect(url_for("teachers"))
@@ -102,6 +124,37 @@ def teachers():
         page_title="Teachers",
         teacher_rows=teacher_rows,
         cadres=list(seed.CADRE_CAPS.keys()),
+        subjects_list=seed.SUBJECTS,
+    )
+
+
+@app.route("/teachers/edit/<teacher_id>", methods=["GET", "POST"])
+def edit_teacher(teacher_id):
+    if teacher_id not in data_store.teachers:
+        flash("Teacher not found.", "error")
+        return redirect(url_for("teachers"))
+    if request.method == "POST":
+        name = request.form.get("name", "").strip()
+        cadre = request.form.get("cadre", "").strip()
+        subjects = request.form.getlist("subjects")
+        if name == "" or cadre not in seed.CADRE_CAPS:
+            flash("Enter a valid teacher name and cadre.", "error")
+            return redirect(url_for("edit_teacher", teacher_id=teacher_id))
+        data_store.teachers[teacher_id] = {
+            "name": name,
+            "cadre": cadre,
+            "subjects": subjects,
+            "max_cap": seed.CADRE_CAPS[cadre],
+        }
+        flash("Teacher updated.", "success")
+        return redirect(url_for("teachers"))
+    return render_template(
+        "teacher_edit.html",
+        page_title="Edit Teacher",
+        teacher_id=teacher_id,
+        teacher=data_store.teachers[teacher_id],
+        cadres=list(seed.CADRE_CAPS.keys()),
+        subjects_list=seed.SUBJECTS,
     )
 
 
@@ -111,6 +164,9 @@ def delete_teacher(teacher_id):
         del data_store.teachers[teacher_id]
     if teacher_id in data_store.teacher_windows:
         del data_store.teacher_windows[teacher_id]
+    for slot_id in data_store.slots:
+        if data_store.slots[slot_id].get("supervisor_id") == teacher_id:
+            data_store.slots[slot_id]["supervisor_id"] = ""
     remaining_assignments = []
     for assignment in data_store.assignments:
         if teacher_id not in assignment["teacher_ids"]:
@@ -158,22 +214,96 @@ def delete_room(room_id):
     return redirect(url_for("rooms"))
 
 
+def _day_from_exam_date(exam_date):
+    if exam_date == "":
+        return ""
+    try:
+        parsed_date = datetime.strptime(exam_date, "%Y-%m-%d")
+    except ValueError:
+        return ""
+    return parsed_date.strftime("%A")
+
+
 @app.route("/slots", methods=["GET", "POST"])
 def slots():
     if request.method == "POST":
         day = request.form.get("day", "").strip()
         time = request.form.get("time", "").strip()
         subject = request.form.get("subject", "").strip()
+        exam_date = request.form.get("exam_date", "").strip()
+        supervisor_id = request.form.get("supervisor_id", "").strip()
         room_ids = request.form.getlist("room_ids")
+        if day == "" and exam_date != "":
+            day = _day_from_exam_date(exam_date)
         if day == "" or time == "" or subject == "" or len(room_ids) == 0:
             flash("Fill in day, time, subject, and at least one room.", "error")
             return redirect(url_for("slots"))
+        if _has_duplicate_slot(day, time):
+            flash("A slot already exists for " + day + " " + time, "error")
+            return redirect(url_for("slots"))
+        if supervisor_id != "" and supervisor_id not in data_store.teachers:
+            supervisor_id = ""
         slot_id = str(data_store.next_id["slot"])
         data_store.next_id["slot"] = data_store.next_id["slot"] + 1
-        data_store.slots[slot_id] = {"day": day, "time": time, "subject": subject, "room_ids": room_ids}
+        data_store.slots[slot_id] = {
+            "day": day,
+            "time": time,
+            "subject": subject,
+            "room_ids": room_ids,
+            "exam_date": exam_date,
+            "supervisor_id": supervisor_id,
+        }
         flash("Exam slot added.", "success")
         return redirect(url_for("slots"))
-    return render_template("slots.html", page_title="Exam Slots", slots=data_store.slots, rooms=data_store.rooms)
+    return render_template(
+        "slots.html",
+        page_title="Exam Slots",
+        slots=data_store.slots,
+        rooms=data_store.rooms,
+        teachers=data_store.teachers,
+    )
+
+
+@app.route("/slots/edit/<slot_id>", methods=["GET", "POST"])
+def edit_slot(slot_id):
+    if slot_id not in data_store.slots:
+        flash("Exam slot not found.", "error")
+        return redirect(url_for("slots"))
+    if request.method == "POST":
+        day = request.form.get("day", "").strip()
+        time = request.form.get("time", "").strip()
+        subject = request.form.get("subject", "").strip()
+        exam_date = request.form.get("exam_date", "").strip()
+        supervisor_id = request.form.get("supervisor_id", "").strip()
+        room_ids = request.form.getlist("room_ids")
+        if day == "" and exam_date != "":
+            day = _day_from_exam_date(exam_date)
+        if day == "" or time == "" or subject == "" or len(room_ids) == 0:
+            flash("Fill in day, time, subject, and at least one room.", "error")
+            return redirect(url_for("edit_slot", slot_id=slot_id))
+        if _has_duplicate_slot(day, time, exclude_slot_id=slot_id):
+            flash("A slot already exists for " + day + " " + time, "error")
+            return redirect(url_for("edit_slot", slot_id=slot_id))
+        if supervisor_id != "" and supervisor_id not in data_store.teachers:
+            supervisor_id = ""
+        data_store.slots[slot_id] = {
+            "day": day,
+            "time": time,
+            "subject": subject,
+            "room_ids": room_ids,
+            "exam_date": exam_date,
+            "supervisor_id": supervisor_id,
+        }
+        flash("Exam slot updated.", "success")
+        return redirect(url_for("slots"))
+    return render_template(
+        "slot_edit.html",
+        page_title="Edit Exam Slot",
+        slot_id=slot_id,
+        slot=data_store.slots[slot_id],
+        rooms=data_store.rooms,
+        teachers=data_store.teachers,
+    )
 
 
 @app.route("/slots/delete/<slot_id>", methods=["POST"])
@@ -372,6 +502,102 @@ def teacher_schedule():
         query=query,
         matches=matches,
     )
+
+
+@app.route("/pings")
+def pings():
+    grouped_pings = {}
+    for ping in data_store.pings:
+        supervisor_id = ping.get("to_supervisor_id", "")
+        if supervisor_id not in grouped_pings:
+            grouped_pings[supervisor_id] = []
+        grouped_pings[supervisor_id].append(ping)
+    return render_template(
+        "pings.html",
+        page_title="Pings",
+        grouped_pings=grouped_pings,
+        pending_count=_pending_ping_count(),
+        teachers=data_store.teachers,
+        slots=data_store.slots,
+        rooms=data_store.rooms,
+        viewer_id=session.get("viewer_id", ""),
+    )
+
+
+@app.route("/pings/set-viewer", methods=["POST"])
+def set_viewer():
+    session["viewer_id"] = request.form.get("viewer_id", "").strip()
+    return redirect(url_for("pings"))
+
+
+@app.route("/pings/count")
+def pings_count():
+    return jsonify({"pending": _pending_ping_count()})
+
+
+@app.route("/ping/send", methods=["POST"])
+def send_ping():
+    slot_id = request.form.get("slot_id", "").strip()
+    room_id = request.form.get("room_id", "").strip()
+    from_teacher_id = request.form.get("from_teacher_id", "").strip()
+    message = request.form.get("message", "").strip()
+    paper_reached = request.form.get("paper_reached", "").strip().lower()
+    if slot_id not in data_store.slots:
+        flash("Selected exam slot does not exist.", "error")
+        return redirect(url_for("pings"))
+    slot = data_store.slots[slot_id]
+    supervisor_id = slot.get("supervisor_id", "").strip()
+    if supervisor_id == "":
+        flash("Selected exam slot has no assigned supervisor.", "error")
+        return redirect(url_for("pings"))
+    if paper_reached == "yes":
+        flash("Paper already reached — no ping needed", "success")
+        return redirect(url_for("pings"))
+    for existing_ping in data_store.pings:
+        if (
+            existing_ping.get("slot_id") == slot_id
+            and existing_ping.get("room_id") == room_id
+            and existing_ping.get("status") == "pending"
+        ):
+            flash("A pending ping already exists", "warning")
+            return redirect(url_for("pings"))
+    ping_id = str(data_store.next_id["ping"])
+    data_store.next_id["ping"] = data_store.next_id["ping"] + 1
+    if message == "":
+        message = "Paper not reached"
+    data_store.pings.append({
+        "id": ping_id,
+        "slot_id": slot_id,
+        "room_id": room_id,
+        "from_teacher_id": from_teacher_id,
+        "to_supervisor_id": supervisor_id,
+        "status": "pending",
+        "message": message,
+        "created_at": datetime.now().isoformat(timespec="seconds"),
+    })
+    flash("Ping sent: paper not reached", "warning")
+    return redirect(url_for("pings"))
+
+
+@app.route("/ping/ack/<ping_id>", methods=["POST"])
+def ack_ping(ping_id):
+    target_ping = None
+    for ping in data_store.pings:
+        if ping.get("id") == ping_id:
+            target_ping = ping
+            break
+    if target_ping is None:
+        flash("Ping not found.", "error")
+        return redirect(url_for("pings"))
+    if target_ping.get("to_supervisor_id") != session.get("viewer_id"):
+        flash("You are not the supervisor for this ping", "error")
+        return redirect(url_for("pings"))
+    if target_ping.get("status") == "acknowledged":
+        flash("Already acknowledged", "warning")
+        return redirect(url_for("pings"))
+    target_ping["status"] = "acknowledged"
+    flash("Ping acknowledged.", "success")
+    return redirect(url_for("pings"))
 
 
 @app.route("/save", methods=["POST"])

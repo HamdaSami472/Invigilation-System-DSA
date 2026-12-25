@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h2>Edit Exam Slot #{{ slot_id }}</h2>
+        <a class="btn btn-secondary btn-sm" href="{{ url_for('slots') }}">Back to Slots</a>
+    </div>
+    <form method="post" action="{{ url_for('edit_slot', slot_id=slot_id) }}" class="form-grid">
+        <div class="field">
+            <label for="edit-slot-exam-date">Exam Date</label>
+            <input id="edit-slot-exam-date" name="exam_date" type="date" data-day-target="edit-slot-day" value="{{ slot.get('exam_date', '') }}" required>
+        </div>
+        <div class="field">
+            <label for="edit-slot-day">Day (auto-filled)</label>
+            <input id="edit-slot-day" name="day" type="text" value="{{ slot.day }}" readonly required>
+        </div>
+        <div class="field">
+            <label for="edit-slot-time">Time (HH:MM-HH:MM)</label>
+            <input id="edit-slot-time" name="time" type="text" value="{{ slot.time }}" required>
+        </div>
+        <div class="field">
+            <label for="edit-slot-subject">Subject</label>
+            <input id="edit-slot-subject" name="subject" type="text" value="{{ slot.subject }}" required>
+        </div>
+        <div class="field">
+            <label for="edit-slot-supervisor">Supervisor</label>
+            <select id="edit-slot-supervisor" name="supervisor_id">
+                <option value="">None</option>
+                {% set current_sup = slot.get('supervisor_id', '') %}
+                {% for teacher_id, teacher in teachers.items() %}
+                    <option value="{{ teacher_id }}"{% if current_sup == teacher_id %} selected{% endif %}>{{ teacher.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="field">
+            <label for="edit-slot-rooms">Rooms</label>
+            <select id="edit-slot-rooms" name="room_ids" multiple size="4" required>
+                {% for room_id, room in rooms.items() %}
+                    <option value="{{ room_id }}"{% if room_id in slot.room_ids %} selected{% endif %}>{{ room.name }} ({{ room.building }})</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="row-actions">
+            <button class="btn btn-primary" type="submit">Save Changes</button>
+            <a class="btn btn-secondary" href="{{ url_for('slots') }}">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

@@ -1,66 +1,72 @@
 {% extends "base.html" %}
 
 {% block content %}
-{% for teacher in teacher_cards %}
-<div class="card">
-    <div class="actions-row" style="justify-content: space-between; margin-bottom: 12px;">
-        <h2 style="margin-bottom: 0;">{{ teacher.name }}</h2>
-        <span class="badge badge-{{ teacher.slug }}">{{ teacher.cadre }}</span>
-    </div>
+{% if teacher_cards %}
+    {% for teacher in teacher_cards %}
+    <div class="card">
+        <div class="card-header">
+            <h2>{{ teacher.name }}</h2>
+            <span class="badge badge-{{ teacher.slug }}">{{ teacher.cadre }}</span>
+        </div>
 
-    {% if teacher.windows %}
-    <div class="table-wrap" style="margin-bottom: 14px;">
-        <table>
-            <thead>
-                <tr>
-                    <th>Day</th>
-                    <th>Start</th>
-                    <th>End</th>
-                    <th>Action</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for window in teacher.windows %}
-                <tr>
-                    <td>{{ window.day }}</td>
-                    <td>{{ window.start }}</td>
-                    <td>{{ window.end }}</td>
-                    <td>
-                        <form method="post" action="{{ url_for('delete_teacher_window') }}" data-confirm="Delete this time window?">
-                            <input type="hidden" name="teacher_id" value="{{ teacher.id }}">
-                            <input type="hidden" name="index" value="{{ loop.index0 }}">
-                            <button class="btn btn-danger" type="submit">Delete</button>
-                        </form>
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
-    {% else %}
-    <p class="muted" style="margin-bottom: 14px;">No time windows declared yet.</p>
-    {% endif %}
+        {% if teacher.windows %}
+        <div class="table-wrap mb-md">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Day</th>
+                        <th>Start</th>
+                        <th>End</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for window in teacher.windows %}
+                    <tr>
+                        <td>{{ window.day }}</td>
+                        <td>{{ window.start }}</td>
+                        <td>{{ window.end }}</td>
+                        <td>
+                            <form method="post" action="{{ url_for('delete_teacher_window') }}" data-confirm="Delete this time window?">
+                                <input type="hidden" name="teacher_id" value="{{ teacher.id }}">
+                                <input type="hidden" name="index" value="{{ loop.index0 }}">
+                                <button class="btn btn-danger btn-sm" type="submit">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="empty-state mb-sm">No time restrictions — available anytime</p>
+        {% endif %}
 
-    <form method="post" action="{{ url_for('add_teacher_window') }}" class="form-grid">
-        <input type="hidden" name="teacher_id" value="{{ teacher.id }}">
-        <div class="field">
-            <label for="day-{{ teacher.id }}">Day</label>
-            <select id="day-{{ teacher.id }}" name="day" required>
-                {% for day in days %}
-                    <option value="{{ day }}">{{ day }}</option>
-                {% endfor %}
-            </select>
-        </div>
-        <div class="field">
-            <label for="start-{{ teacher.id }}">Start Time (HH:MM)</label>
-            <input id="start-{{ teacher.id }}" name="start" type="text" placeholder="09:00" required>
-        </div>
-        <div class="field">
-            <label for="end-{{ teacher.id }}">End Time (HH:MM)</label>
-            <input id="end-{{ teacher.id }}" name="end" type="text" placeholder="11:00" required>
-        </div>
-        <button class="btn btn-primary" type="submit">Add Window</button>
-    </form>
-</div>
-{% endfor %}
+        <form method="post" action="{{ url_for('add_teacher_window') }}" class="form-grid">
+            <input type="hidden" name="teacher_id" value="{{ teacher.id }}">
+            <div class="field">
+                <label for="day-{{ teacher.id }}">Day</label>
+                <select id="day-{{ teacher.id }}" name="day" required>
+                    {% for day in days %}
+                        <option value="{{ day }}">{{ day }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="field">
+                <label for="start-{{ teacher.id }}">Start Time (HH:MM)</label>
+                <input id="start-{{ teacher.id }}" name="start" type="text" placeholder="09:00" required>
+            </div>
+            <div class="field">
+                <label for="end-{{ teacher.id }}">End Time (HH:MM)</label>
+                <input id="end-{{ teacher.id }}" name="end" type="text" placeholder="11:00" required>
+            </div>
+            <button class="btn btn-primary" type="submit">Add Window</button>
+        </form>
+    </div>
+    {% endfor %}
+{% else %}
+    <div class="card">
+        <p class="empty-state">No teachers found. Add teachers first to configure time windows.</p>
+    </div>
+{% endif %}
 {% endblock %}
